@@ -1,0 +1,70 @@
+const express = require('express');
+const { Pool } = require('pg');
+const cors = require('cors');
+const jwt = require('jsonwebtoken');
+
+const app = express();
+app.use(express.json());
+app.use(cors());
+
+// Database Connection configuration
+const pool = new Pool({
+  user: 'postgres',      // Tumhara DB username
+  host: 'localhost',
+  database: 'mapzy_db',  // Jo DB humne banaya
+  password: 'yourpassword', // Apna postgres password yahan daalo
+  port: 5432,
+});
+
+// LOGIN ROUTE
+app.post('/api/auth/login', async (req, res) => {
+  const { identifier, password, role_type } = req.body;
+
+  try {
+    // Check user in database
+    // "identifier" Govt ID bhi ho sakta hai aur Email bhi
+    const result = await pool.query(
+      'SELECT * FROM users WHERE identifier = $1', 
+      [identifier]
+    );
+
+    const user = result.rows[0];
+
+    // 1. User nahi mila?
+    if (!user) {
+      return res.status(404).json({ message: "User not found!" });
+    }
+
+    // 2. Password galat? (Basic check, encryption baad mein)
+    if (user.password !== password) {
+      return res.status(401).json({ message: "Invalid credentials!" });
+    }
+
+    // 3. Role mismatch? (Agar Citizen tab se Admin login kare)
+    // Basic logic: Agar role_type 'CITIZEN' hai toh user.role bhi wahi hona chahiye
+    // Agar role_type 'ADMIN' hai toh user.role 'CITIZEN' NAHI hona chahiye
+    if (role_type === 'CITIZEN' && user.role !== 'CITIZEN') {
+      return res.status(403).json({ message: "Not a Citizen account!" });
+    }
+    if (role_type === 'ADMIN' && user.role === 'CITIZEN') {
+      return res.status(403).json({ message: "Access Denied. Admins only." });
+    }
+
+    // 4. Sab sahi hai -> Token do
+    const token = jwt.sign(
+      { id: user.id, role: user.role }, 
+      'secret_key_123', 
+      { expiresIn: '1h' }
+    );
+
+    res.json({ token, user: { name: user.name, role: user.role } });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Server Error");
+  }
+});
+
+app.listen(5000, () => {
+  console.log("Server running on port 5000");
+});
