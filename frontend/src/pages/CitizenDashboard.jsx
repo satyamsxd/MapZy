@@ -1,11 +1,17 @@
 import React from 'react';
+import { logout } from "../utils/logout";
 
-const CitizenDashboard = () => {
+
+export default function CitizenDashboard() {
   return (
-    <div className="h-screen flex items-center justify-center bg-blue-50">
-      <h1 className="text-4xl text-blue-600 font-bold">🙋‍♂️ Citizen Dashboard</h1>
+    <div>
+      <h1>Citizen Dashboard</h1>
+      <button
+        onClick={logout}
+        className="mt-4 bg-red-500 text-white px-4 py-2 rounded"
+      >
+        Logout
+      </button>
     </div>
   );
-};
-
-export default CitizenDashboard;
+}
