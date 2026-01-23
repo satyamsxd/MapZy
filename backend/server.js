@@ -3,7 +3,7 @@ const express = require('express');
 const { Pool } = require('pg');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
-const authRoutes = require("./src/controllers/auth.routes");
+const authRoutes = require("./src/routes/auth.routes");
 const app = express();
 app.use(express.json());
 app.use(cors());
