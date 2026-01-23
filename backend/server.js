@@ -1,18 +1,20 @@
+require("dotenv").config();
 const express = require('express');
 const { Pool } = require('pg');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
-
+const authRoutes = require("./src/controllers/auth.routes");
 const app = express();
 app.use(express.json());
 app.use(cors());
+app.use("/api/auth", authRoutes);
 
 // Database Connection configuration
 const pool = new Pool({
   user: 'postgres',      // Tumhara DB username
   host: 'localhost',
-  database: 'mapzy_db',  // Jo DB humne banaya
-  password: 'yourpassword', // Apna postgres password yahan daalo
+  database: 'mapzy',  // Jo DB humne banaya
+  password: 'satyam4db', // Apna postgres password yahan daalo
   port: 5432,
 });
 

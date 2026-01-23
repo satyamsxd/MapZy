@@ -2,36 +2,22 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signInWithPopup } from "firebase/auth";
 import { auth, provider } from "../firebase";
-
+import axios from 'axios';
 const LoginPage = () => {
   const [role, setRole] = useState("CITIZEN");
   const navigate = useNavigate();
 
   const handleGoogleLogin = async () => {
-    try {
-      const result = await signInWithPopup(auth, provider);
+  const result = await signInWithPopup(auth, provider);
+  const token = await result.user.getIdToken();
 
-      const user = result.user;
+  await axios.post("http://localhost:5000/api/auth/firebase-login", {
+    token,
+    role,
+  });
 
-      const userData = {
-        name: user.displayName,
-        email: user.email,
-        role: role, // CITIZEN or ADMIN
-      };
-
-      console.log("Logged in user:", userData);
-
-      // Later this will go to backend
-      // axios.post("/api/auth/firebase-login", userData)
-
-      alert(`Logged in as ${role}`);
-
-      // For now no dashboard redirect
-    } catch (error) {
-      console.error(error);
-      alert("Login failed");
-    }
-  };
+  alert("Login successful");
+};
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100">
