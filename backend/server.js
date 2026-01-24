@@ -8,6 +8,17 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 app.use("/api/auth", authRoutes);
+app.use("/api/complaints", require("./src/routes/complaint.routes"));
+
+const http = require("http");
+const { initSocket } = require("./socket");
+
+const server = http.createServer(app);
+initSocket(server);
+
+server.listen(5000, () => {
+  console.log("Server + Socket running on 5000");
+});
 
 // Database Connection configuration
 const pool = new Pool({
