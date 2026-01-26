@@ -1,37 +1,23 @@
-// const router = require("express").Router();
-// const { createComplaint } = require("../controllers/complaint.controller");
-// const { updateStatus } = require("../controllers/complaint.controller");
-
-// router.patch("/:id/status", updateStatus);
-// router.post("/", createComplaint);
-
-// module.exports = router;
-
-
-// comment 2
-// const router = require("express").Router();
-// const auth = require("../middleware/auth.middleware");
-// const {
-//   createComplaint,
-//   updateStatus,
-// } = require("../controllers/complaint.controller");
-
-// router.post("/", auth, createComplaint);
-// router.patch("/:id/status", auth, updateStatus);
-
-// module.exports = router;
-
 const express = require("express");
 const router = express.Router();
 const auth = require("../middleware/auth.middleware");
 const upload = require("../middleware/upload.middleware");
 const {
   createComplaint,
-  updateStatus
+  updateStatus,
+  getComplaints
 } = require("../controllers/complaint.controller");
 
+// GET all complaints
+router.get("/", auth, getComplaints);
+
+// CREATE new complaint
 router.post("/", auth, upload.single("image"), createComplaint);
+
+// ✅ UPDATE complaint status - MAIN ENDPOINT
 router.patch("/:id", auth, updateStatus);
 
-module.exports = router;
+// ✅ KEEP the old endpoint for compatibility (optional)
+router.patch("/:id/status", auth, updateStatus);
 
+module.exports = router;

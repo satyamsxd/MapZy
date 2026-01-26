@@ -1,86 +1,100 @@
 const pool = require("../db");
 const { emitNewComplaint } = require("../../socket");
+const fs = require("fs");
+const path = require("path");
+console.log("Complaint controller loaded");
+console.log("Pool connection test:", pool ? "Connected" : "Not connected");
+pool.query('SELECT NOW()')
+  .then(() => console.log("Database connection successful"))
+  .catch(err => console.error("Database connection failed:", err));
+// Ensure uploads directory exists
+const uploadDir = path.join(__dirname, "../../uploads");
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
 
 /* =========================
-   CREATE COMPLAINT
+   CREATE COMPLAINT (FIXED)
 ========================= */
-// exports.createComplaint = async (req, res) => {
-//   try {
-//     const { description, severity, lat, lng, imageUrl } = req.body;
-
-//     // 🔐 injected by auth middleware
-//     const userId = req.user.userId;
-
-//     const result = await pool.query(
-//       `
-//       INSERT INTO complaints
-//         (user_id, description, severity, image_url, status, location)
-//       VALUES
-//         ($1, $2, $3, $4, 'PENDING',
-//          ST_SetSRID(ST_Point($5, $6), 4326)::geography)
-//       RETURNING *
-//       `,
-//       [
-//         userId,
-//         description,
-//         severity,
-//         imageUrl || null,
-//         lng, // longitude
-//         lat  // latitude
-//       ]
-//     );
-
-//     const newComplaint = result.rows[0];
-
-//     // 🔥 realtime emit
-//     emitNewComplaint({
-//       type: "NEW_COMPLAINT",
-//       payload: newComplaint,
-//     });
-
-//     res.status(201).json(newComplaint);
-//   } catch (err) {
-//     console.error("CREATE COMPLAINT ERROR:", err);
-//     res.status(500).json({ message: "Complaint failed" });
-//   }
-// };
 exports.createComplaint = async (req, res) => {
   try {
-    const { lat, lng, severity, description } = req.body;
-
-    if (!lat || !lng || !severity || !description) {
-      return res.status(400).json({ message: "Missing fields" });
+    // With multer, req.body contains text fields, req.file contains the image
+    const { description, severity, lat, lng } = req.body;
+    
+    // 🔐 Get user from auth middleware (should be attached by auth.middleware)
+    const userId = req.user?.userId;
+    
+    if (!userId) {
+      return res.status(401).json({ message: "Authentication required" });
     }
 
+    if (!lat || !lng || !severity || !description) {
+      return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    // Handle image upload
+    let imageUrl = null;
+    if (req.file) {
+      // Generate unique filename
+      const fileExt = path.extname(req.file.originalname);
+      const fileName = `complaint_${Date.now()}${fileExt}`;
+      const filePath = path.join(uploadDir, fileName);
+      
+      // Save file
+      fs.writeFileSync(filePath, req.file.buffer);
+      imageUrl = `/uploads/${fileName}`;
+    }
+
+    // Insert into database with ALL required fields including user_id
     const result = await pool.query(
       `
-      INSERT INTO complaints
-      (description, severity, status, location)
-      VALUES (
-        $1,
-        $2,
-        'PENDING',
-        ST_SetSRID(ST_Point($3, $4), 4326)::geography
-      )
+      INSERT INTO complaints 
+        (user_id, description, severity, image_url, status, location)
+      VALUES 
+        ($1, $2, $3, $4, 'PENDING',
+         ST_SetSRID(ST_MakePoint($5, $6), 4326)::geography)
       RETURNING *
       `,
-      [description, severity, lng, lat]
+      [
+        userId,           // user_id (from auth)
+        description,      // description
+        parseInt(severity), // severity (1-5)
+        imageUrl,         // image_url (can be null)
+        parseFloat(lng),  // longitude (X coordinate)
+        parseFloat(lat)   // latitude (Y coordinate)
+      ]
     );
 
     const newComplaint = result.rows[0];
 
+    // 🔥 Emit real-time update to admins
     emitNewComplaint({
       type: "NEW_COMPLAINT",
-      payload: newComplaint,
+      payload: {
+        id: newComplaint.id,
+        lat: parseFloat(lat),
+        lng: parseFloat(lng),
+        severity: parseInt(severity),
+        description: description,
+        status: 'PENDING'
+      },
     });
 
     res.status(201).json(newComplaint);
   } catch (err) {
-    console.error("COMPLAINT INSERT ERROR 👉", err);
-    res.status(500).json({ message: "Complaint failed" });
+    console.error("CREATE COMPLAINT ERROR:", err);
+    
+    // Handle specific database errors
+    if (err.code === '23503') { // Foreign key violation
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+    if (err.code === '23514') { // Check constraint violation
+      return res.status(400).json({ message: "Severity must be between 1 and 5" });
+    }
+    
+    res.status(500).json({ message: "Complaint submission failed" });
   }
 };
-
 
 /* =========================
    UPDATE STATUS
@@ -89,27 +103,141 @@ exports.updateStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
-
-    const result = await pool.query(
-      `
-      UPDATE complaints
-      SET status = $1
-      WHERE id = $2
-      RETURNING *
-      `,
-      [status, id]
+    
+    console.log("UPDATE STATUS: Complaint", id, "->", status);
+    console.log("User making request:", req.user);
+    
+    // Validate status
+    if (!['PENDING', 'IN_PROGRESS', 'RESOLVED'].includes(status)) {
+      return res.status(400).json({ message: "Invalid status value" });
+    }
+    
+    // Check if complaint exists first
+    const checkQuery = await pool.query(
+      'SELECT * FROM complaints WHERE id = $1',
+      [id]
     );
-
+    
+    if (checkQuery.rows.length === 0) {
+      return res.status(404).json({ message: "Complaint not found" });
+    }
+    
+    console.log("Found complaint:", checkQuery.rows[0]);
+    
+    // SIMPLE UPDATE - Don't try to set updated_at manually
+    const updateQuery = `
+      UPDATE complaints 
+      SET status = $1 
+      WHERE id = $2 
+      RETURNING 
+        id, 
+        description, 
+        severity, 
+        image_url,
+        status,
+        created_at,
+        ST_X(location::geometry) as lng,
+        ST_Y(location::geometry) as lat
+    `;
+    
+    console.log("Executing query:", updateQuery);
+    
+    const result = await pool.query(updateQuery, [status, id]);
+    
     const updated = result.rows[0];
-
+    console.log("Update successful:", updated);
+    
+    // Emit real-time update
     emitNewComplaint({
       type: "STATUS_UPDATE",
       payload: updated,
     });
-
+    
     res.json(updated);
+    
   } catch (err) {
-    console.error("STATUS UPDATE ERROR:", err);
-    res.status(500).json({ message: "Status update failed" });
+    console.error("UPDATE STATUS ERROR:", err);
+    console.error("Error details:", {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      stack: err.stack
+    });
+    
+    // Send detailed error in development
+    const errorResponse = {
+      message: "Failed to update status",
+      error: err.message
+    };
+    
+    if (process.env.NODE_ENV === 'development') {
+      errorResponse.details = {
+        code: err.code,
+        detail: err.detail,
+        query: err.query,
+        parameters: err.parameters
+      };
+    }
+    
+    res.status(500).json(errorResponse);
+  }
+};
+
+/* =========================
+   GET COMPLAINTS (NEW - for listing)
+========================= */
+exports.getComplaints = async (req, res) => {
+  try {
+    const { status, severity, limit = 50 } = req.query;
+    const userId = req.user?.userId;
+    const userRole = req.user?.role;
+    
+    let query = `
+      SELECT 
+        c.*,
+        ST_X(c.location::geometry) as lng,
+        ST_Y(c.location::geometry) as lat,
+        u.full_name as user_name,
+        u.email as user_email
+      FROM complaints c
+      LEFT JOIN users u ON c.user_id = u.id
+      WHERE 1=1
+    `;
+    
+    const params = [];
+    let paramCount = 1;
+    
+    // Filter by status
+    if (status) {
+      query += ` AND c.status = $${paramCount}`;
+      params.push(status);
+      paramCount++;
+    }
+    
+    // Filter by severity
+    if (severity) {
+      query += ` AND c.severity = $${paramCount}`;
+      params.push(parseInt(severity));
+      paramCount++;
+    }
+    
+    // For citizens, only show their own complaints
+    if (userRole === 'CITIZEN' && userId) {
+      query += ` AND c.user_id = $${paramCount}`;
+      params.push(userId);
+      paramCount++;
+    }
+    
+    // For admins, show all (or filter by jurisdiction later)
+    
+    query += ` ORDER BY c.created_at DESC LIMIT $${paramCount}`;
+    params.push(parseInt(limit));
+    
+    const result = await pool.query(query, params);
+    
+    res.json(result.rows);
+  } catch (err) {
+    console.error("GET COMPLAINTS ERROR:", err);
+    res.status(500).json({ message: "Failed to fetch complaints" });
   }
 };

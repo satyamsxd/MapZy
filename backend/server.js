@@ -22,11 +22,11 @@ server.listen(5000, () => {
 
 // Database Connection configuration
 const pool = new Pool({
-  user: 'postgres',      // Tumhara DB username
-  host: 'localhost',
-  database: 'mapzy',  // Jo DB humne banaya
-  password: 'satyam4db', // Apna postgres password yahan daalo
-  port: 5432,
+  user: process.env.DB_USER || 'postgres',
+  host: process.env.DB_HOST || 'localhost',
+  database: process.env.DB_NAME || 'mapzy',
+  password: process.env.DB_PASSWORD || 'satyam4db',
+  port: process.env.DB_PORT || 5432,
 });
 
 // LOGIN ROUTE
@@ -78,6 +78,3 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-app.listen(5000, () => {
-  console.log("Server running on port 5000");
-});
