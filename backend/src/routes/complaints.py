@@ -1,9 +1,51 @@
+import socket
 from fastapi import APIRouter, UploadFile, File, Form, Depends
 from geoalchemy2.shape import from_shape
 from shapely.geometry import Point
-from .main import Session, socket, get_user
+from sqlalchemy.orm import Session
+
+import jwt
+import uuid
+import os
+
+def get_db():
+    # You'll need to create engine here or import it
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    
+    DATABASE_URL = "postgresql://postgres:dbcoco@localhost:5432/mapzy"
+    engine = create_engine(DATABASE_URL)
+    SessionLocal = sessionmaker(bind=engine)
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+# JWT authentication
+def get_user(token: str = Depends(lambda req: req.headers.get("Authorization", "").replace("Bearer ", ""))):
+    JWT_SECRET = "mapzy_super_secret"
+    if not token:
+        return None
+    try:
+        decoded = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
+        return decoded
+    except:
+        return None
 
 router = APIRouter()
+
+@router.post("/complaints")
+async def create_complaint(
+    description: str = Form(...),
+    severity: int = Form(...),
+    lat: float = Form(...),
+    lng: float = Form(...),
+    image: UploadFile = File(...),
+    user = Depends(get_user)
+):
+    
+ router = APIRouter()
 
 @router.post("/complaints")
 async def create_complaint(

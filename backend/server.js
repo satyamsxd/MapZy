@@ -9,6 +9,7 @@ app.use(express.json());
 app.use(cors());
 app.use("/api/auth", authRoutes);
 app.use("/api/complaints", require("./src/routes/complaint.routes"));
+app.use("/api/ai", require("./src/routes/ai.routes"));
 
 const http = require("http");
 const { initSocket } = require("./socket");
@@ -25,7 +26,7 @@ const pool = new Pool({
   user: process.env.DB_USER || 'postgres',
   host: process.env.DB_HOST || 'localhost',
   database: process.env.DB_NAME || 'mapzy',
-  password: process.env.DB_PASSWORD || 'satyam4db',
+  password: process.env.DB_PASSWORD || 'dbcoco',
   port: process.env.DB_PORT || 5432,
 });
 
