@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import AdminHeatmap from "../components/AdminHeatmap";
+import ClusterHeatmap from "../ai_components/ClusterHeatmap";
 import ComplaintList from "../components/ComplaintList";
+import AiHotspots from "../ai_components/AiHotspots";
+import HotspotPanel from "../ai_components/HotspotPanel";
 import StatCard from "../components/StatCard";
 
 export default function AdminDashboard() {
@@ -11,12 +14,13 @@ export default function AdminDashboard() {
   const [avgResolutionTime, setAvgResolutionTime] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState("heatmap"); // "heatmap" or "ai"
   
   // Filter states
   const [filters, setFilters] = useState({
     severity: "",
     status: "",
-    dateRange: "7d" // 7d, 30d, 90d, custom
+    dateRange: "7d"
   });
 
   // Fetch admin statistics
@@ -99,7 +103,7 @@ export default function AdminDashboard() {
     }));
   };
 
-  // Handle new complaint from socket (already in AdminHeatmap)
+  // Handle new complaint from socket
   const handleNewComplaint = () => {
     fetchAdminStats(); // Refresh stats
   };
@@ -146,7 +150,35 @@ export default function AdminDashboard() {
       {/* FILTER BAR */}
       <div className="bg-white border-b px-6 py-3 shadow-sm">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-800">Complaint Dashboard</h2>
+          <div className="flex items-center gap-6">
+            {/* Tab Navigation */}
+            <div className="flex gap-1 bg-gray-100 p-1 rounded-lg">
+              <button
+                onClick={() => setActiveTab("heatmap")}
+                className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${
+                  activeTab === "heatmap" 
+                    ? "bg-white text-indigo-600 shadow" 
+                    : "text-gray-600 hover:text-gray-800"
+                }`}
+              >
+                📊 Traditional View
+              </button>
+              <button
+                onClick={() => setActiveTab("ai")}
+                className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${
+                  activeTab === "ai" 
+                    ? "bg-white text-indigo-600 shadow" 
+                    : "text-gray-600 hover:text-gray-800"
+                }`}
+              >
+                🧠 AI Analysis
+              </button>
+            </div>
+            
+            <div className="text-sm text-gray-500">
+              {activeTab === "heatmap" ? "Traditional heatmap view" : "AI-powered insights"}
+            </div>
+          </div>
           
           <div className="flex items-center gap-4">
             {/* Severity Filter */}
@@ -178,21 +210,6 @@ export default function AdminDashboard() {
                 <option value="PENDING">Pending</option>
                 <option value="IN_PROGRESS">In Progress</option>
                 <option value="RESOLVED">Resolved</option>
-              </select>
-            </div>
-            
-            {/* Date Range Filter */}
-            <div>
-              <label className="text-xs font-medium text-gray-500 block mb-1">Period</label>
-              <select 
-                value={filters.dateRange}
-                onChange={(e) => handleFilterChange("dateRange", e.target.value)}
-                className="text-sm border rounded px-3 py-1.5 min-w-[120px]"
-              >
-                <option value="7d">Last 7 Days</option>
-                <option value="30d">Last 30 Days</option>
-                <option value="90d">Last 90 Days</option>
-                <option value="all">All Time</option>
               </select>
             </div>
             
@@ -261,38 +278,213 @@ export default function AdminDashboard() {
           />
         </div>
 
-        {/* MAP + COMPLAINT LIST */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* HEATMAP - 2/3 width */}
-          <div className="lg:col-span-2 bg-white rounded-2xl shadow-lg overflow-hidden">
-            <div className="p-4 border-b">
-              <h2 className="font-semibold text-gray-800">Complaint Heatmap</h2>
-              <p className="text-xs text-gray-500">
-                Red zones indicate high complaint density and severity
-              </p>
-            </div>
-            <div className="h-[500px]">
-              <AdminHeatmap onNew={handleNewComplaint} filters={filters} />
-            </div>
-          </div>
-
-          {/* COMPLAINT LIST - 1/3 width */}
-          <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-            <div className="p-4 border-b">
-              <div className="flex justify-between items-center">
-                <h2 className="font-semibold text-gray-800">Recent Complaints</h2>
-                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
-                  {loading ? "..." : totalComplaints} total
-                </span>
+        {/* TRADITIONAL VIEW */}
+        {activeTab === "heatmap" && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            {/* HEATMAP - 2/3 width */}
+            <div className="lg:col-span-2 bg-white rounded-2xl shadow-lg overflow-hidden">
+              <div className="p-4 border-b">
+                <h2 className="font-semibold text-gray-800">Complaint Heatmap</h2>
+                <p className="text-xs text-gray-500">
+                  Red zones indicate high complaint density and severity
+                </p>
+              </div>
+              <div className="h-[500px]">
+                <AdminHeatmap onNew={handleNewComplaint} filters={filters} />
               </div>
             </div>
-            <div className="h-[500px] overflow-y-auto">
-              <ComplaintList filters={filters} />
-            </div>
-          </div>
 
-        </div>
+            {/* COMPLAINT LIST - 1/3 width */}
+            <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+              <div className="p-4 border-b">
+                <div className="flex justify-between items-center">
+                  <h2 className="font-semibold text-gray-800">Recent Complaints</h2>
+                  <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
+                    {loading ? "..." : totalComplaints} total
+                  </span>
+                </div>
+              </div>
+              <div className="h-[500px] overflow-y-auto">
+                <ComplaintList filters={filters} />
+              </div>
+            </div>
+
+          </div>
+        )}
+
+        {/* AI ANALYSIS VIEW */}
+        {activeTab === "ai" && (
+          <>
+            {/* AI-ENHANCED HEATMAP */}
+            <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+              <div className="p-4 border-b">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h2 className="font-semibold text-gray-800">🧠 AI-Enhanced Heatmap</h2>
+                    <p className="text-xs text-gray-500">
+                      Machine learning identifies clusters and hotspots automatically
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
+                      <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                      <span className="text-xs">Hotspots</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                      <span className="text-xs">Clusters</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+                      <span className="text-xs">Heatmap</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="h-[500px]">
+                <ClusterHeatmap />
+              </div>
+            </div>
+
+            {/* AI ANALYSIS PANELS */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="h-[400px]">
+                <AiHotspots />
+              </div>
+              <div className="h-[400px]">
+                <HotspotPanel />
+              </div>
+            </div>
+
+            {/* AI INSIGHTS */}
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <h2 className="font-semibold text-gray-800 mb-4">🤖 AI Insights & Recommendations</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                        <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                      </div>
+                      <h3 className="font-medium text-gray-800">How AI Clustering Works</h3>
+                    </div>
+                    <ul className="text-sm text-gray-600 space-y-1">
+                      <li className="flex items-start">
+                        <span className="text-blue-500 mr-2">•</span>
+                        <span>Uses DBSCAN algorithm to group nearby complaints</span>
+                      </li>
+                      <li className="flex items-start">
+                        <span className="text-blue-500 mr-2">•</span>
+                        <span>Considers both location proximity and severity</span>
+                      </li>
+                      <li className="flex items-start">
+                        <span className="text-blue-500 mr-2">•</span>
+                        <span>Automatically identifies high-density areas</span>
+                      </li>
+                      <li className="flex items-start">
+                        <span className="text-blue-500 mr-2">•</span>
+                        <span>Calculates priority scores (0-100) for each cluster</span>
+                      </li>
+                    </ul>
+                  </div>
+                  
+                  <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                        <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                      </div>
+                      <h3 className="font-medium text-gray-800">Benefits</h3>
+                    </div>
+                    <ul className="text-sm text-gray-600 space-y-1">
+                      <li className="flex items-start">
+                        <span className="text-green-500 mr-2">✓</span>
+                        <span>Identifies hidden patterns in complaint data</span>
+                      </li>
+                      <li className="flex items-start">
+                        <span className="text-green-500 mr-2">✓</span>
+                        <span>Prioritizes resource allocation efficiently</span>
+                      </li>
+                      <li className="flex items-start">
+                        <span className="text-green-500 mr-2">✓</span>
+                        <span>Reduces response time for critical areas</span>
+                      </li>
+                      <li className="flex items-start">
+                        <span className="text-green-500 mr-2">✓</span>
+                        <span>Predictive analysis for future problem areas</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <div className="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                        <svg className="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path>
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path>
+                        </svg>
+                      </div>
+                      <h3 className="font-medium text-gray-800">Priority Scoring (0-100)</h3>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-600">80-100:</span>
+                        <span className="text-sm font-medium text-red-600">Critical - Immediate Action</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-600">60-79:</span>
+                        <span className="text-sm font-medium text-orange-600">High - Today</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-600">40-59:</span>
+                        <span className="text-sm font-medium text-yellow-600">Medium - This Week</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-600">0-39:</span>
+                        <span className="text-sm font-medium text-green-600">Low - Monitor</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="p-4 bg-orange-50 rounded-lg border border-orange-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
+                        <svg className="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                      </div>
+                      <h3 className="font-medium text-gray-800">Next AI Features</h3>
+                    </div>
+                    <div className="text-sm text-gray-600 space-y-2">
+                      <div className="flex items-center">
+                        <div className="w-2 h-2 bg-gray-300 rounded-full mr-2"></div>
+                        <span>Route Planning (Avoid problem areas)</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className="w-2 h-2 bg-gray-300 rounded-full mr-2"></div>
+                        <span>Predictive Analytics (Future hotspots)</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className="w-2 h-2 bg-gray-300 rounded-full mr-2"></div>
+                        <span>Automated Task Assignment</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className="w-2 h-2 bg-gray-300 rounded-full mr-2"></div>
+                        <span>Performance Leaderboards</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
 
         {/* ERROR MESSAGE */}
         {error && (
@@ -322,11 +514,14 @@ export default function AdminDashboard() {
               </svg>
               Bulk Update Status
             </button>
-            <button className="text-sm bg-purple-50 text-purple-600 hover:bg-purple-100 px-4 py-3 rounded-lg flex items-center justify-center gap-2">
+            <button 
+              onClick={() => setActiveTab("ai")}
+              className="text-sm bg-purple-50 text-purple-600 hover:bg-purple-100 px-4 py-3 rounded-lg flex items-center justify-center gap-2"
+            >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
               </svg>
-              View Analytics
+              View AI Analytics
             </button>
           </div>
         </div>
