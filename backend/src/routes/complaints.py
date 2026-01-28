@@ -13,7 +13,7 @@ def get_db():
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
     
-    DATABASE_URL = "postgresql://postgres:dbcoco@localhost:5432/mapzy"
+    DATABASE_URL = "postgresql://postgres:kanika4db@localhost:5432/mapzy"
     engine = create_engine(DATABASE_URL)
     SessionLocal = sessionmaker(bind=engine)
     db = SessionLocal()
