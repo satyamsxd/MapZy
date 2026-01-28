@@ -12,7 +12,7 @@ from ai.clustering import GeospatialClusterer
 from ai.models import ClusteringRequest
 
 # Database configuration
-DATABASE_URL = "postgresql://postgres:dbcoco@localhost:5432/mapzy"
+DATABASE_URL = "postgresql://postgres:kanika4db@localhost:5432/mapzy"
 JWT_SECRET = "mapzy_super_secret"
 
 # Create database engine
