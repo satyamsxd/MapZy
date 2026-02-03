@@ -6,6 +6,7 @@ import ComplaintList from "../components/ComplaintList";
 import AiHotspots from "../ai_components/AiHotspots";
 import HotspotPanel from "../ai_components/HotspotPanel";
 import StatCard from "../components/StatCard";
+import Leaderboard from "../components/Leaderboard";
 
 export default function AdminDashboard() {
   const [totalComplaints, setTotalComplaints] = useState(0);
@@ -36,7 +37,7 @@ export default function AdminDashboard() {
 
       // Fetch all complaints for admin
       const response = await axios.get(
-        "http://localhost:5000/api/complaints",
+        "http://localhost:5001/api/complaints",
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -527,5 +528,11 @@ export default function AdminDashboard() {
         </div>
       </div>
     </div>
+
   );
+      // After the existing content, add:
+<div className="mt-6">
+  <Leaderboard />
+</div>
+
 }

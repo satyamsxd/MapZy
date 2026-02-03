@@ -1,0 +1,134 @@
+// Create test-route-planner.html in frontend directory
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Route Planner Test</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <style>
+        #map { height: 500px; width: 100%; }
+        .test-container { padding: 20px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .warning { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Route Planner Test</h1>
+        
+        <div id="status">
+            <div class="status">Testing components...</div>
+        </div>
+        
+        <div id="map"></div>
+        
+        <div style="margin-top: 20px;">
+            <button onclick="testOSRM()">Test OSRM Service</button>
+            <button onclick="testLeaflet()">Test Leaflet Map</button>
+            <button onclick="testRouting()">Test Routing Control</button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <script>
+        let map;
+        let routingControl;
+        
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+        
+        function testLeaflet() {
+            try {
+                if (!map) {
+                    map = L.map('map').setView([28.61, 77.20], 12);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '© OpenStreetMap contributors'
+                    }).addTo(map);
+                    
+                    // Add test markers
+                    L.marker([28.6139, 77.2090]).addTo(map)
+                        .bindPopup('Delhi (Start)');
+                    L.marker([28.5355, 77.3910]).addTo(map)
+                        .bindPopup('Noida (End)');
+                    
+                    updateStatus('✓ Leaflet map loaded successfully', 'success');
+                } else {
+                    updateStatus('✓ Map already loaded', 'success');
+                }
+            } catch (error) {
+                updateStatus(`✗ Leaflet error: ${error.message}`, 'error');
+            }
+        }
+        
+        function testOSRM() {
+            fetch('https://router.project-osrm.org/route/v1/driving/77.2090,28.6139;77.3910,28.5355?overview=full')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.code === 'Ok') {
+                        updateStatus(`✓ OSRM service working. Distance: ${(data.routes[0].distance/1000).toFixed(1)}km`, 'success');
+                    } else {
+                        updateStatus(`✗ OSRM returned error: ${data.code}`, 'error');
+                    }
+                })
+                .catch(error => {
+                    updateStatus(`✗ OSRM service error: ${error.message}`, 'error');
+                });
+        }
+        
+        function testRouting() {
+            try {
+                if (!map) {
+                    testLeaflet();
+                }
+                
+                if (routingControl) {
+                    map.removeControl(routingControl);
+                }
+                
+                routingControl = L.Routing.control({
+                    waypoints: [
+                        L.latLng(28.6139, 77.2090), // Delhi
+                        L.latLng(28.5355, 77.3910)  // Noida
+                    ],
+                    router: L.Routing.osrmv1({
+                        serviceUrl: 'https://router.project-osrm.org/route/v1'
+                    }),
+                    lineOptions: {
+                        styles: [{ color: '#4CAF50', opacity: 0.8, weight: 6 }]
+                    }
+                }).addTo(map);
+                
+                updateStatus('✓ Routing control added successfully', 'success');
+                
+                // Listen for route calculation
+                routingControl.on('routesfound', function(e) {
+                    const route = e.routes[0];
+                    updateStatus(`✓ Route calculated: ${(route.summary.totalDistance/1000).toFixed(1)}km, ${Math.round(route.summary.totalTime/60)}min`, 'success');
+                });
+                
+                routingControl.on('routingerror', function(e) {
+                    updateStatus(`✗ Routing error: ${e.error}`, 'error');
+                });
+                
+            } catch (error) {
+                updateStatus(`✗ Routing control error: ${error.message}`, 'error');
+            }
+        }
+        
+        // Auto-run basic tests
+        window.onload = function() {
+            updateStatus('Starting tests...', 'warning');
+            setTimeout(testLeaflet, 500);
+            setTimeout(testOSRM, 1000);
+        };
+    </script>
+</body>
+</html>

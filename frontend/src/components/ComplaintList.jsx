@@ -3,7 +3,7 @@ import { io } from "socket.io-client";
 import axios from "axios";
 import StatusBadge from "./StatusBadge";
 
-const socket = io("http://localhost:5000", { autoConnect: false });
+const socket = io("http://localhost:5001", { autoConnect: false });
 
 export default function ComplaintList({ filters = {} }) {
   const [complaints, setComplaints] = useState([]);
@@ -30,7 +30,7 @@ export default function ComplaintList({ filters = {} }) {
       };
 
       const response = await axios.get(
-        "http://localhost:5000/api/complaints",
+        "http://localhost:5001/api/complaints",
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -220,7 +220,7 @@ export default function ComplaintList({ filters = {} }) {
                       <div className="text-xs text-gray-500 mb-1">Attached Image:</div>
                       <div className="w-16 h-16 bg-gray-100 rounded border overflow-hidden">
                         <img 
-                          src={`http://localhost:5000${c.image_url}`} 
+                          src={`http://localhost:5001${c.image_url}`} 
                           alt="Complaint" 
                           className="w-full h-full object-cover"
                           onError={(e) => {
@@ -331,7 +331,7 @@ export default function ComplaintList({ filters = {} }) {
                         <label className="text-xs font-medium text-gray-500">Attached Image</label>
                         <div className="mt-2">
                           <img 
-                            src={`http://localhost:5000${selectedComplaint.image_url}`} 
+                            src={`http://localhost:5001${selectedComplaint.image_url}`} 
                             alt="Complaint" 
                             className="max-w-full max-h-64 rounded-lg border"
                             onError={(e) => {

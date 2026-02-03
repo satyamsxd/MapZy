@@ -11,6 +11,8 @@ from sklearn.cluster import DBSCAN
 import math
 import heapq
 import uvicorn
+from sqlalchemy import create_engine, text
+import psycopg2
 
 app = FastAPI(title="MapZy AI Service", version="2.0.0")
 
@@ -338,6 +340,131 @@ class RoutePlanner:
             }
         }
 
+
+# Database connection for real data
+DB_URL = "postgresql://postgres:Kanav*2005@localhost:5432/mapzy"
+
+def get_complaints_from_db():
+    """Fetch real complaints from database"""
+    try:
+        conn = psycopg2.connect(DB_URL)
+        cursor = conn.cursor()
+        
+        cursor.execute("""
+            SELECT 
+                id,
+                ST_Y(location::geometry) as lat,
+                ST_X(location::geometry) as lng,
+                severity,
+                status
+            FROM complaints
+            WHERE status != 'RESOLVED'
+            ORDER BY created_at DESC
+            LIMIT 1000
+        """)
+        
+        columns = [desc[0] for desc in cursor.description]
+        complaints = []
+        
+        for row in cursor.fetchall():
+            complaint = dict(zip(columns, row))
+            complaints.append({
+                "id": complaint["id"],
+                "lat": complaint["lat"],
+                "lng": complaint["lng"],
+                "severity": complaint["severity"],
+                "status": complaint["status"]
+            })
+        
+        cursor.close()
+        conn.close()
+        return complaints
+        
+    except Exception as e:
+        print(f"Database error: {e}")
+        return []
+
+# Update the route endpoint to use real data
+@app.post("/api/ai/route", response_model=RouteResponse)
+async def route_endpoint(request: RouteRequest):
+    try:
+        # Load real complaints from database
+        complaints = get_complaints_from_db()
+        route_planner.load_complaints(complaints)
+        
+        # Calculate route
+        result = route_planner.find_safe_route(
+            request.start_lat, request.start_lng,
+            request.end_lat, request.end_lng
+        )
+        
+        # Find complaints along the route
+        complaints_along_route = find_complaints_along_route(
+            complaints, 
+            result["safe_route"]["path"]
+        )
+        
+        result["complaints_along_route"] = complaints_along_route
+        
+        return RouteResponse(**result)
+        
+    except Exception as e:
+        print(f"Route planning error: {e}")
+        raise HTTPException(status_code=500, detail=f"Route planning failed: {str(e)}")
+
+def find_complaints_along_route(complaints, route_path, max_distance_km=0.3):
+    """Find complaints near the route"""
+    nearby = []
+    
+    for complaint in complaints:
+        min_distance = float('inf')
+        
+        # Find minimum distance to any point on route
+        for i in range(len(route_path) - 1):
+            distance = _distance_to_segment(
+                complaint['lat'], complaint['lng'],
+                route_path[i]['lat'], route_path[i]['lng'],
+                route_path[i+1]['lat'], route_path[i+1]['lng']
+            )
+            min_distance = min(min_distance, distance)
+        
+        if min_distance <= max_distance_km:
+            complaint_copy = complaint.copy()
+            complaint_copy['distance_to_route_km'] = min_distance
+            nearby.append(complaint_copy)
+    
+    return nearby
+
+def _distance_to_segment(px, py, x1, y1, x2, y2):
+    """Distance from point to line segment (in km)"""
+    # Convert to km approximation
+    def haversine(lat1, lon1, lat2, lon2):
+        R = 6371
+        lat1, lon1, lat2, lon2 = map(math.radians, [lat1, lon1, lat2, lon2])
+        dlat = lat2 - lat1
+        dlon = lon2 - lon1
+        a = math.sin(dlat/2)**2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon/2)**2
+        return R * 2 * math.asin(math.sqrt(a))
+    
+    # Find closest point on segment
+    A = px - x1
+    B = py - y1
+    C = x2 - x1
+    D = y2 - y1
+
+    dot = A * C + B * D
+    len_sq = C * C + D * D
+    
+    if len_sq == 0:
+        return haversine(px, py, x1, y1)
+    
+    param = max(0, min(1, dot / len_sq))
+    
+    closest_x = x1 + param * C
+    closest_y = y1 + param * D
+    
+    return haversine(px, py, closest_x, closest_y)
+
 # ==================== INITIALIZE ====================
 
 clusterer = GeospatialClusterer()
@@ -384,21 +511,21 @@ async def cluster_endpoint(request: ClusteringRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/api/ai/route", response_model=RouteResponse)
-async def route_endpoint(request: RouteRequest):
-    try:
-        # Note: In production, complaints would be loaded from database
-        # For now, we use the route planner with whatever data it has
+# @app.post("/api/ai/route", response_model=RouteResponse)
+# async def route_endpoint(request: RouteRequest):
+#     try:
+#         # Note: In production, complaints would be loaded from database
+#         # For now, we use the route planner with whatever data it has
         
-        result = route_planner.find_safe_route(
-            request.start_lat, request.start_lng,
-            request.end_lat, request.end_lng
-        )
+#         result = route_planner.find_safe_route(
+#             request.start_lat, request.start_lng,
+#             request.end_lat, request.end_lng
+#         )
         
-        return RouteResponse(**result)
+#         return RouteResponse(**result)
         
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Route planning failed: {str(e)}")
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=f"Route planning failed: {str(e)}")
 
 # ==================== MAIN ====================
 

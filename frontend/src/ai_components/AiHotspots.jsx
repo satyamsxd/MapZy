@@ -23,7 +23,7 @@ export default function AiHotspots() {
 
       // First get complaints
       const complaintsRes = await axios.get(
-        "http://localhost:5000/api/complaints",
+        "http://localhost:5001/api/complaints",
         {
           headers: { Authorization: `Bearer ${token}` },
           params: { limit: 1000 }

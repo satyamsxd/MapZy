@@ -6,7 +6,16 @@ const jwt = require('jsonwebtoken');
 const authRoutes = require("./src/routes/auth.routes");
 const app = express();
 app.use(express.json());
-app.use(cors());
+// With this:
+app.use(cors({
+  origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+}));
+
+// Handle preflight requests
+app.use(cors()); // Enables CORS for all routes and methods (including OPTIONS)
 app.use("/api/auth", authRoutes);
 app.use("/api/complaints", require("./src/routes/complaint.routes"));
 app.use("/api/ai", require("./src/routes/ai.routes"));
@@ -17,8 +26,8 @@ const { initSocket } = require("./socket");
 const server = http.createServer(app);
 initSocket(server);
 
-server.listen(5000, () => {
-  console.log("Server + Socket running on 5000");
+server.listen(5001, () => {
+  console.log("Server + Socket running on 5001");
 });
 
 // Database Connection configuration
