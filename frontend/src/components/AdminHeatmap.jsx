@@ -5,7 +5,7 @@ import axios from "axios";
 import "leaflet.heat";
 
 
-const socket = io("http://localhost:5000", { autoConnect: false });
+const socket = io("http://localhost:5001", { autoConnect: false });
 
 function HeatLayer({ points }) {
   const map = useMap();
@@ -50,7 +50,7 @@ export default function AdminHeatmap({ onNew, filters = {} }) {
       if (!token) return;
 
       const response = await axios.get(
-        "http://localhost:5000/api/complaints",
+        "http://localhost:5001/api/complaints",
         {
           headers: {
             Authorization: `Bearer ${token}`,

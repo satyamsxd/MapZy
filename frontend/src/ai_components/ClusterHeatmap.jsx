@@ -111,7 +111,7 @@ export default function ClusterHeatmap() {
       
       // Fetch complaints
       const complaintsRes = await axios.get(
-        "http://localhost:5000/api/complaints",
+        "http://localhost:5001/api/complaints",
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setComplaints(complaintsRes.data);

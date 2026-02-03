@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.jsx'
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import 'leaflet-routing-machine/dist/leaflet-routing-machine.css';
 
 delete L.Icon.Default.prototype._getIconUrl;
 

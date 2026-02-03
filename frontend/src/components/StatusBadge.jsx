@@ -36,7 +36,7 @@ export default function StatusBadge({ id, status, onUpdate }) {
       
       // ✅ CORRECT ENDPOINT - Remove "/test" from the URL
       const response = await axios.patch(
-        `http://localhost:5000/api/complaints/${id}`,  // NOT /test/${id}
+        `http://localhost:5001/api/complaints/${id}`,  // NOT /test/${id}
         { status: nextStatus },
         {
           headers: {

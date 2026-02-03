@@ -18,7 +18,7 @@ export default function HotspotPanel() {
       
       // Get complaints
       const complaintsRes = await axios.get(
-        "http://localhost:5000/api/complaints",
+        "http://localhost:5001/api/complaints",
         { headers: { Authorization: `Bearer ${token}` } }
       );
       
@@ -53,7 +53,7 @@ export default function HotspotPanel() {
       
       // Fetch detailed complaints for this hotspot
       const response = await axios.get(
-        "http://localhost:5000/api/complaints",
+        "http://localhost:5001/api/complaints",
         {
           headers: { Authorization: `Bearer ${token}` },
           params: { ids: hotspot.complaint_ids.join(',') }
@@ -102,7 +102,7 @@ export default function HotspotPanel() {
             <p className="text-xs mt-1">All areas are under control</p>
           </div>
         </div>
-      ) : (
+      ) : ( 
         <div className="flex-1 overflow-hidden flex">
           {/* Hotspot List */}
           <div className="w-1/2 border-r overflow-y-auto">
