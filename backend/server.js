@@ -5,14 +5,19 @@ const cors = require('cors');
 const jwt = require('jsonwebtoken');
 const authRoutes = require("./src/routes/auth.routes");
 const app = express();
-app.use(express.json());
-// With this:
+// Add after other route imports
+const leaderboardRoutes = require("./src/routes/leaderboard.routes");
 app.use(cors({
   origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
 }));
+// Add to routes
+app.use("/api/leaderboard", leaderboardRoutes);
+app.use(express.json());
+// With this:
+
 
 // Handle preflight requests
 app.use(cors()); // Enables CORS for all routes and methods (including OPTIONS)

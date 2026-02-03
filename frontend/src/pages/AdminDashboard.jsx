@@ -8,6 +8,9 @@ import HotspotPanel from "../ai_components/HotspotPanel";
 import StatCard from "../components/StatCard";
 import Leaderboard from "../components/Leaderboard";
 
+
+// Add in the AdminDashboard JSX (after the main content):
+
 export default function AdminDashboard() {
   const [totalComplaints, setTotalComplaints] = useState(0);
   const [highPriority, setHighPriority] = useState(0);
@@ -277,6 +280,9 @@ export default function AdminDashboard() {
               </svg>
             }
           />
+        </div>
+        <div className="mt-6">
+            <Leaderboard />
         </div>
 
         {/* TRADITIONAL VIEW */}
