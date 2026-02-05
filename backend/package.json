@@ -3,7 +3,20 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev:heatmap": "nodemon server.js --watch ./src --ext js,json",
+    "build:heatmap": "node scripts/build-heatmap.js",
+    "optimize:db": "node scripts/optimize-database.js",
+    "cache:warmup": "node scripts/warmup-cache.js",
+    "optimize:db-full": "node scripts/optimize-heatmap-database.js",
+    "refresh:heatmap": "node scripts/refresh-heatmap.js",
+    "heatmap:stats": "node -e \"const pool = require('./src/db'); pool.query('SELECT COUNT(*) as total, AVG(severity) as avg_sev FROM complaints').then(r => { console.log(r.rows[0]); pool.end(); });\"",
+    "db:diagnose": "node scripts/diagnose-db.js",
+    "db:optimize": "node scripts/simple-optimize.js",
+    "db:optimize-safe": "node scripts/simple-optimize.js --safe",
+    "heatmap:refresh": "node scripts/refresh-heatmap.js",
+    "start": "node server.js",
+    "start:ai": "python ai_service.py"
   },
   "keywords": [],
   "author": "",
@@ -21,5 +34,7 @@
     "pg": "^8.17.2",
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3"
+    
   }
+  
 }
