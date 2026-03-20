@@ -14,7 +14,7 @@ exports.firebaseAuth = async (req, res) => {
     const decoded = await admin.auth().verifyIdToken(token);
 
     const firebase_uid = decoded.uid;
-    const email = decoded.email || null;
+    const email = decoded.email || `${firebase_uid}@firebase.mapzy.com`;
 
     // 2️⃣ Upsert user
     const result = await pool.query(
@@ -29,7 +29,7 @@ exports.firebaseAuth = async (req, res) => {
         firebase_uid,
         role,
         email,
-        profile?.name || null,
+        profile?.name || "Google User",
         profile?.phone || null,
         profile?.pincode || null,
         role === "ADMIN" ? true : false
@@ -39,9 +39,10 @@ exports.firebaseAuth = async (req, res) => {
     const user = result.rows[0];
 
     // 3️⃣ Issue backend JWT
+    const secret = process.env.JWT_SECRET || "fallback_mapzy_super_secret";
     const backendToken = jwt.sign(
       { userId: user.id, role: user.role },
-      process.env.JWT_SECRET,
+      secret,
       { expiresIn: "7d" }
     );
 
