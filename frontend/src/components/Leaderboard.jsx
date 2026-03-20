@@ -202,7 +202,7 @@ export default function Leaderboard() {
             <div className="text-sm text-purple-800">Total Resolved</div>
           </div>
           <div className="bg-orange-50 p-4 rounded-xl">
-            <div className="text-2xl font-bold text-orange-600">{leaderboardData.statistics.avg_score?.toFixed(1)}%</div>
+            <div className="text-2xl font-bold text-orange-600">{Number(leaderboardData.statistics.avg_score || 0).toFixed(1)}%</div>
             <div className="text-sm text-orange-800">Avg Performance</div>
           </div>
         </div>
