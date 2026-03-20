@@ -7,10 +7,13 @@ CREATE EXTENSION IF NOT EXISTS postgis;
 -- 2. Create the Users Table
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
-    uid VARCHAR(255) UNIQUE NOT NULL, -- Firebase UID
+    firebase_uid VARCHAR(255) UNIQUE NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
     full_name VARCHAR(255) NOT NULL,
-    role VARCHAR(50) DEFAULT 'CITIZEN', -- 'CITIZEN' or 'ADMIN'
+    role VARCHAR(50) DEFAULT 'CITIZEN',
+    phone VARCHAR(20),
+    pincode VARCHAR(20),
+    is_verified BOOLEAN DEFAULT FALSE,
     admin_area_id INT, -- Links to admin_areas table
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
