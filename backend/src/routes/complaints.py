@@ -13,7 +13,7 @@ def get_db():
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
     
-    DATABASE_URL = "postgresql://postgres:satyam4db@localhost:5432/mapzy"
+    DATABASE_URL = os.getenv("DATABASE_URL")
     engine = create_engine(DATABASE_URL)
     SessionLocal = sessionmaker(bind=engine)
     db = SessionLocal()
@@ -24,7 +24,7 @@ def get_db():
 
 # JWT authentication
 def get_user(token: str = Depends(lambda req: req.headers.get("Authorization", "").replace("Bearer ", ""))):
-    JWT_SECRET = "mapzy_super_secret"
+    JWT_SECRET = os.getenv("JWT_SECRET")
     if not token:
         return None
     try:

@@ -72,6 +72,25 @@ exports.clusterComplaints = async (req, res) => {
   }
 };
 
+// Helper: fetch complaints from database
+async function getComplaintsFromDB() {
+  const pool = require("../db");
+  const result = await pool.query(`
+    SELECT 
+      id,
+      ST_Y(location::geometry) as lat,
+      ST_X(location::geometry) as lng,
+      severity,
+      description,
+      status
+    FROM complaints
+    WHERE status != 'RESOLVED'
+    ORDER BY created_at DESC
+    LIMIT 1000
+  `);
+  return result.rows;
+}
+
 // Simple fallback clustering function
 function simpleFallbackClustering(complaints) {
   const clusters = {};

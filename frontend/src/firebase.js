@@ -2,10 +2,10 @@ import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAHmlwjJLzkJXaMIlYpQ3n8l1Kw-iwlp70",
-  authDomain: "mapzy-b6350.firebaseapp.com",
-  projectId: "mapzy-b6350",
-  appId: "1:12116305307:web:1f6543ed6d17076cf36d3e",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 const app = initializeApp(firebaseConfig);

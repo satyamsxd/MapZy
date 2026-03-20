@@ -361,12 +361,22 @@ export default function ComplaintList({ filters = {} }) {
                       Close
                     </button>
                     <button
-                      onClick={() => {
-                        // Add resolution notes functionality
+                      onClick={async () => {
                         const notes = prompt("Add resolution notes:");
-                        if (notes) {
-                          console.log("Resolution notes:", notes);
-                          // TODO: Implement API call to add resolution notes
+                        if (!notes || !notes.trim()) return;
+                        try {
+                          const token = localStorage.getItem("mapzy_token");
+                          const res = await axios.post(
+                            `http://localhost:5001/api/complaints/${selectedComplaint.id}/notes`,
+                            { notes },
+                            { headers: { Authorization: `Bearer ${token}` } }
+                          );
+                          handleStatusUpdate(res.data);
+                          setSelectedComplaint(res.data);
+                          alert("✅ Resolution notes added");
+                        } catch (err) {
+                          console.error("Failed to add notes:", err);
+                          alert("Failed to save notes: " + (err.response?.data?.message || err.message));
                         }
                       }}
                       className="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"

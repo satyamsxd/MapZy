@@ -57,11 +57,15 @@ export default function OsrmRoutePlanner() {
     console.log("=== INITIALIZING MAP ===");
     
     // Create map
-    mapRef.current = L.map(mapContainerRef.current).setView([28.61, 77.20], 13);
+    mapRef.current = L.map(mapContainerRef.current, { zoomControl: false }).setView([28.61, 77.20], 13);
+
+    // Add zoom control (top-right)
+    L.control.zoom({ position: 'topright' }).addTo(mapRef.current);
     
-    // Add OSM tiles
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors',
+    // CartoDB Voyager — modern, clean style ideal for route visualization
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://carto.com/">CARTO</a>',
+      maxZoom: 19,
     }).addTo(mapRef.current);
 
     // Add click handler
@@ -217,7 +221,10 @@ export default function OsrmRoutePlanner() {
         routeWhileDragging: true,
         showAlternatives: false,
         lineOptions: {
-          styles: [{ color: '#4CAF50', opacity: 0.8, weight: 6 }]
+          styles: [
+            { color: '#4f46e5', opacity: 0.9, weight: 6 },
+            { color: '#818cf8', opacity: 0.4, weight: 12 }
+          ]
         },
         createMarker: () => null, // We create our own markers
         show: false, // Don't show instructions panel
@@ -510,27 +517,34 @@ export default function OsrmRoutePlanner() {
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-lg h-full flex flex-col">
+    <div className="card h-full flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b bg-gradient-to-r from-green-50 to-blue-50">
+      <div className="p-4 border-b border-gray-100 bg-gradient-to-r from-emerald-50/80 to-brand-50/80">
         <div className="flex justify-between items-center">
           <div>
-            <h2 className="text-lg font-semibold text-gray-800">🧭 AI-Powered Safe Route Planner</h2>
-            <p className="text-sm text-gray-600">{instructions}</p>
+            <h2 className="section-title flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-sm">
+                <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+              </div>
+              Safe Route Planner
+            </h2>
+            <p className="text-xs text-gray-500 mt-0.5 ml-9">{instructions}</p>
           </div>
           <div className="flex gap-2">
             <button
               onClick={setTestPoints}
-              className="text-sm bg-purple-100 text-purple-700 hover:bg-purple-200 px-3 py-1.5 rounded-lg"
+              className="text-xs bg-violet-100 text-violet-700 hover:bg-violet-200 px-3 py-2 rounded-xl font-semibold transition-colors"
               title="Set test points (Delhi to Noida)"
             >
-              Test Points
+              🧪 Test
             </button>
             <button
               onClick={resetAll}
-              className="text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1.5 rounded-lg"
+              className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-600 px-3 py-2 rounded-xl font-semibold transition-colors"
             >
-              Reset
+              ↻ Reset
             </button>
           </div>
         </div>
@@ -549,41 +563,35 @@ export default function OsrmRoutePlanner() {
       )}
 
       {/* Controls Bar */}
-      <div className="p-3 border-b bg-gray-50">
-        <div className="flex flex-wrap gap-4">
-          <div className="flex-1 min-w-[200px]">
-            <label className="text-xs font-medium text-gray-600 block mb-1">
-              Start Point
-            </label>
-            <div className="text-sm p-2 bg-white border rounded">
-              {startPoint 
-                ? `${startPoint.lat.toFixed(6)}, ${startPoint.lng.toFixed(6)}`
-                : 'Not set'}
+      <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/80">
+        <div className="flex flex-wrap gap-3 items-end">
+          <div className="flex-1 min-w-[180px]">
+            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wide block mb-1">Start</label>
+            <div className="text-xs p-2.5 bg-white border border-gray-200 rounded-xl font-mono text-gray-700">
+              {startPoint
+                ? <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span>{startPoint.lat.toFixed(6)}, {startPoint.lng.toFixed(6)}</span>
+                : <span className="text-gray-400">Click map to set</span>}
             </div>
           </div>
-          <div className="flex-1 min-w-[200px]">
-            <label className="text-xs font-medium text-gray-600 block mb-1">
-              End Point
-            </label>
-            <div className="text-sm p-2 bg-white border rounded">
-              {endPoint 
-                ? `${endPoint.lat.toFixed(6)}, ${endPoint.lng.toFixed(6)}`
-                : 'Not set'}
+          <div className="flex-1 min-w-[180px]">
+            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wide block mb-1">End</label>
+            <div className="text-xs p-2.5 bg-white border border-gray-200 rounded-xl font-mono text-gray-700">
+              {endPoint
+                ? <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500"></span>{endPoint.lat.toFixed(6)}, {endPoint.lng.toFixed(6)}</span>
+                : <span className="text-gray-400">Click map to set</span>}
             </div>
           </div>
-          <div className="flex items-end">
-            <button
-              onClick={calculateRoute}
-              disabled={!startPoint || !endPoint || loading}
-              className={`text-sm px-4 py-2 rounded-lg ${
-                (!startPoint || !endPoint || loading)
-                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white'
-              }`}
-            >
-              {loading ? 'Calculating...' : 'Calculate Route'}
-            </button>
-          </div>
+          <button
+            onClick={calculateRoute}
+            disabled={!startPoint || !endPoint || loading}
+            className={`text-xs px-5 py-2.5 rounded-xl font-semibold transition-all duration-200 ${
+              (!startPoint || !endPoint || loading)
+                ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                : 'btn-primary'
+            }`}
+          >
+            {loading ? 'Calculating...' : '🗺️ Calculate Route'}
+          </button>
         </div>
       </div>
 
@@ -597,52 +605,48 @@ export default function OsrmRoutePlanner() {
           />
           
           {loading && (
-            <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-50">
-              <div className="text-center">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto"></div>
-                <p className="text-sm text-gray-600 mt-3">{instructions}</p>
+            <div className="absolute inset-0 bg-white/70 backdrop-blur-sm flex items-center justify-center z-50">
+              <div className="bg-white/95 backdrop-blur-xl rounded-2xl px-6 py-5 shadow-elevated flex flex-col items-center gap-3">
+                <div className="relative">
+                  <div className="w-10 h-10 border-[3px] border-emerald-200 rounded-full"></div>
+                  <div className="absolute top-0 left-0 w-10 h-10 border-[3px] border-transparent border-t-emerald-600 rounded-full animate-spin"></div>
+                </div>
+                <p className="text-sm font-semibold text-gray-700">{instructions}</p>
               </div>
             </div>
           )}
           
           {/* Instructions Overlay */}
           {!startPoint && !loading && (
-            <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-white/95 backdrop-blur-sm px-6 py-3 rounded-lg shadow-lg z-40 max-w-md">
+            <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-white/95 backdrop-blur-xl px-6 py-4 rounded-2xl shadow-elevated z-40 max-w-sm border border-white/30 animate-slide-down">
               <div className="text-center">
-                <div className="text-lg font-semibold text-blue-600 mb-1">How to Use</div>
-                <ol className="text-sm text-gray-700 text-left space-y-1">
-                  <li>1. Click anywhere on the map to set <span className="text-green-600 font-medium">START</span> point</li>
-                  <li>2. Click another location to set <span className="text-red-600 font-medium">END</span> point</li>
-                  <li>3. Route will calculate automatically</li>
-                  <li>4. Drag markers to adjust the route</li>
-                </ol>
-                <div className="mt-2 text-xs text-gray-500">
-                  Or click "Test Points" button for quick demo
+                <div className="text-sm font-bold text-brand-700 mb-2">How to Use</div>
+                <div className="text-xs text-gray-600 text-left space-y-1.5">
+                  <div className="flex items-center gap-2"><span className="w-5 h-5 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-[10px] font-bold">1</span> Click map to set <span className="font-semibold text-emerald-600">START</span></div>
+                  <div className="flex items-center gap-2"><span className="w-5 h-5 rounded-lg bg-red-100 text-red-600 flex items-center justify-center text-[10px] font-bold">2</span> Click again to set <span className="font-semibold text-red-600">END</span></div>
+                  <div className="flex items-center gap-2"><span className="w-5 h-5 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center text-[10px] font-bold">3</span> Route calculates automatically</div>
                 </div>
+                <p className="mt-2.5 text-[10px] text-gray-400">Or use the 🧪 Test button</p>
               </div>
             </div>
           )}
           
           {/* Legend */}
-          <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-4 py-3 rounded-lg shadow z-40">
-            <div className="font-medium text-sm mb-2">Legend</div>
-            <div className="space-y-1 text-xs">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                <span>Start Point</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                <span>End Point</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 bg-green-400 rounded-full"></div>
-                <span>Low Risk Route</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 bg-red-400 rounded-full"></div>
-                <span>High Risk Route</span>
-              </div>
+          <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-xl px-4 py-3 rounded-2xl shadow-elevated z-40 border border-white/30">
+            <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-2">Legend</div>
+            <div className="space-y-1.5 text-[11px]">
+              {[
+                { color: "bg-emerald-500", label: "Start Point" },
+                { color: "bg-red-500", label: "End Point" },
+                { color: "bg-emerald-400", label: "Low Risk" },
+                { color: "bg-amber-400", label: "Med Risk" },
+                { color: "bg-red-400", label: "High Risk" },
+              ].map((item) => (
+                <div key={item.label} className="flex items-center gap-2">
+                  <div className={`w-3 h-3 rounded-full ${item.color}`}></div>
+                  <span className="text-gray-600 font-medium">{item.label}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>

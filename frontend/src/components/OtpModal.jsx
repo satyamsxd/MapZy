@@ -11,17 +11,36 @@ export default function OtpModal({ onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center">
-      <div className="bg-white p-6 rounded-lg space-y-4">
-        <h3 className="font-bold">Aadhaar OTP Verification</h3>
+    <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center animate-fade-in">
+      <div className="bg-white rounded-2xl p-8 w-full max-w-sm shadow-elevated space-y-5 animate-scale-in">
+        {/* Header */}
+        <div className="text-center">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-100 to-violet-100 flex items-center justify-center mx-auto mb-3">
+            <svg className="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+            </svg>
+          </div>
+          <h3 className="text-lg font-bold text-gray-900">Aadhaar OTP Verification</h3>
+          <p className="text-sm text-gray-500 mt-1">Enter the 6-digit code sent to your phone</p>
+        </div>
+
+        {/* Input */}
         <input
-          placeholder="Enter OTP (123456)"
-          className="border px-3 py-2 w-full"
+          placeholder="Enter OTP"
+          className="input-field text-center text-lg tracking-[0.5em] font-semibold"
+          maxLength={6}
           onChange={e => setOtp(e.target.value)}
         />
-        <button onClick={verify} className="bg-blue-600 text-white w-full py-2 rounded">
-          Verify
-        </button>
+
+        {/* Actions */}
+        <div className="flex flex-col gap-3">
+          <button onClick={verify} className="btn-primary w-full py-3">
+            Verify OTP
+          </button>
+          <button onClick={onClose} className="btn-ghost w-full py-2.5 text-gray-500">
+            Cancel
+          </button>
+        </div>
       </div>
     </div>
   );

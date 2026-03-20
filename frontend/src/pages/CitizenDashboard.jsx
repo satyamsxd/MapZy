@@ -1,484 +1,3 @@
-// import { MapContainer, TileLayer, useMapEvents } from "react-leaflet";
-// import { useState, useEffect } from "react";
-// import axios from "axios";
-// import ComplaintModal from "../components/ComplaintModal";
-// import StatCard from "../components/StatCard";
-// import OsrmRoutePlanner from "../ai_components/OsrmRoutePlanner";
-
-// // import RoutePlanner from "../ai_components/RoutePlanner"; // Import the new component
-// // Change from:
-// // import RoutePlanner from "../components/RoutePlanner";
-
-// // To:
-
-
-// // Then in the JSX, replace:
-
-// function ClickHandler({ onSelect }) {
-//   useMapEvents({
-//     click(e) {
-//       onSelect(e.latlng);
-//     },
-//   });
-//   return null;
-// }
-
-// export default function CitizenDashboard() {
-//   const [point, setPoint] = useState(null);
-//   const [stats, setStats] = useState({
-//     total: 0,
-//     pending: 0,
-//     resolved: 0
-//   });
-//   const [loading, setLoading] = useState(true);
-//   const [error, setError] = useState("");
-//   const [activeTab, setActiveTab] = useState("report"); // "report" or "plan"
-
-//   // Fetch statistics for the logged-in citizen
-//   const fetchStats = async () => {
-//     try {
-//       setLoading(true);
-//       setError("");
-      
-//       const token = localStorage.getItem("mapzy_token");
-//       if (!token) {
-//         throw new Error("Not authenticated");
-//       }
-
-//       // Fetch user's complaints to calculate stats
-//       const response = await axios.get(
-//         "http://localhost:5001/api/complaints",
-//         {
-//           headers: {
-//             Authorization: `Bearer ${token}`,
-//           },
-//           params: {
-//             limit: 1000 // Get all complaints for stats calculation
-//           }
-//         }
-//       );
-
-//       const complaints = response.data;
-      
-//       // Calculate statistics
-//       const total = complaints.length;
-//       const pending = complaints.filter(c => c.status === 'PENDING').length;
-//       const resolved = complaints.filter(c => c.status === 'RESOLVED').length;
-      
-//       setStats({ total, pending, resolved });
-      
-//     } catch (err) {
-//       console.error("Failed to fetch stats:", err);
-//       setError("Failed to load statistics. Please try again.");
-//       // Set default values in case of error
-//       setStats({ total: 0, pending: 0, resolved: 0 });
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   // Fetch stats on component mount
-//   useEffect(() => {
-//     fetchStats();
-//   }, []);
-
-//   // Refresh stats when a new complaint is submitted
-//   const handleComplaintSubmitted = () => {
-//     fetchStats(); // Refresh stats
-//     setPoint(null); // Close modal
-//   };
-
-//   return (
-//     <div className="min-h-screen flex flex-col bg-gray-50">
-
-//       {/* TOP BAR */}
-//       <header className="h-14 bg-white border-b flex items-center justify-between px-6 shadow-sm">
-//         <div className="flex items-center gap-3">
-//           <h1 className="text-xl font-bold text-blue-600">MapZy Citizen Portal</h1>
-//           <div className="h-6 w-px bg-gray-300"></div>
-//           <div className="text-sm text-gray-600">
-//             {activeTab === "report" ? "Report Issues" : "Plan Safe Routes"}
-//           </div>
-//         </div>
-        
-//         <div className="flex items-center gap-4">
-//           {loading ? (
-//             <div className="text-sm text-gray-500 flex items-center">
-//               <svg className="animate-spin h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24">
-//                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-//                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-//               </svg>
-//               Loading...
-//             </div>
-//           ) : error ? (
-//             <div className="text-sm text-red-600">{error}</div>
-//           ) : null}
-          
-//           <button
-//             onClick={() => {
-//               localStorage.removeItem("mapzy_token");
-//               localStorage.removeItem("mapzy_user");
-//               window.location.href = "/auth";
-//             }}
-//             className="text-sm text-gray-600 hover:text-gray-800 px-3 py-1 rounded hover:bg-gray-100"
-//           >
-//             Logout
-//           </button>
-//         </div>
-//       </header>
-
-//       {/* TAB NAVIGATION */}
-//       <div className="bg-white border-b px-8 py-6 shadow-sm">
-//         <div className="flex gap-1 bg-gray-100 p-1 rounded-lg max-w-md">
-//           <button
-//             onClick={() => setActiveTab("report")}
-//             className={`flex-1 py-2 rounded-md text-sm font-medium transition ${
-//               activeTab === "report" 
-//                 ? "bg-blue-600 text-white shadow" 
-//                 : "text-gray-600 hover:text-gray-800 hover:bg-gray-200"
-//             }`}
-//           >
-//             <div className="flex items-center justify-center gap-2">
-//               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-//               </svg>
-//               Report Issues
-//             </div>
-//           </button>
-//           <button
-//             onClick={() => setActiveTab("plan")}
-//             className={`flex-1 py-2 rounded-md text-sm font-medium transition ${
-//               activeTab === "plan" 
-//                 ? "bg-green-600 text-white shadow" 
-//                 : "text-gray-600 hover:text-gray-800 hover:bg-gray-200"
-//             }`}
-//           >
-//             <div className="flex items-center justify-center gap-2">
-//               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
-//               </svg>
-//               Plan Safe Route
-//             </div>
-//           </button>
-          
-
-// {/* ROUTE PLANNER TAB */}
-// {activeTab === "plan" && (
-//   <div className="space-y-100">
-//     {/* Header */}
-//     <div className="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-2xl p-6">
-//       <div className="flex items-start">
-//         <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mr-4">
-//           <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
-//           </svg>
-//         </div>
-//         <div>
-//           <h2 className="text-xl font-semibold text-gray-800 mb-2">
-//             🧭 AI-Powered Safe Route Planning
-//           </h2>
-//           <p className="text-gray-600">
-//             Find the safest route that avoids potholes, garbage, water logging, and other urban issues.
-//             Our AI analyzes real-time complaint data to keep your journey smooth and safe.
-//           </p>
-//         </div>
-//       </div>
-//     </div>
-
-//     {/* Route Planner Component */}
-//     <div className="h-[600px]">
-//       <OsrmRoutePlanner />
-//     </div>
-//   </div>
-// )}
-//         </div>
-//       </div>
-
-//       {/* MAIN CONTENT */}
-//       <main className="flex-1 p-6">
-        
-//         {/* REPORT ISSUES TAB */}
-//         {activeTab === "report" ? (
-//           <div className="space-y-6">
-//             {/* STATS CARDS */}
-//             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-//               <StatCard 
-//                 title="Total Issues" 
-//                 value={loading ? "..." : stats.total.toString()} 
-//                 color="blue" 
-//                 loading={loading}
-//                 icon={
-//                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-//                   </svg>
-//                 }
-//               />
-//               <StatCard 
-//                 title="Pending" 
-//                 value={loading ? "..." : stats.pending.toString()} 
-//                 color="yellow" 
-//                 loading={loading}
-//                 icon={
-//                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-//                   </svg>
-//                 }
-//               />
-//               <StatCard 
-//                 title="Resolved" 
-//                 value={loading ? "..." : stats.resolved.toString()} 
-//                 color="green" 
-//                 loading={loading}
-//                 icon={
-//                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-//                   </svg>
-//                 }
-//               />
-//             </div>
-
-//             {/* MAP + SIDE PANEL */}
-//             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-//               {/* MAP */}
-//               <div className="lg:col-span-2 h-[420px] rounded-2xl overflow-hidden shadow-lg bg-white">
-//                 <MapContainer
-//                   center={[28.61, 77.20]}
-//                   zoom={13}
-//                   style={{ height: "100%", width: "100%" }}
-//                   scrollWheelZoom={true}
-//                 >
-//                   <TileLayer
-//                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-//                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-//                   />
-//                   <ClickHandler onSelect={setPoint} />
-                  
-//                   {/* TODO: Add markers for user's complaints */}
-//                 </MapContainer>
-                
-//                 <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-2 rounded-lg shadow text-xs">
-//                   <span className="font-medium">Tip:</span> Click anywhere on map to report an issue
-//                 </div>
-//               </div>
-
-//               {/* SIDE PANEL */}
-//               <div className="bg-white rounded-2xl shadow-lg p-5 space-y-4">
-//                 <h2 className="font-semibold text-lg text-gray-800">Report an Issue</h2>
-//                 <p className="text-sm text-gray-600">
-//                   Click anywhere on the map to report:
-//                 </p>
-//                 <ul className="text-sm text-gray-600 space-y-1">
-//                   <li className="flex items-center">
-//                     <div className="w-2 h-2 bg-red-500 rounded-full mr-2"></div>
-//                     Potholes & Road Damage
-//                   </li>
-//                   <li className="flex items-center">
-//                     <div className="w-2 h-2 bg-yellow-500 rounded-full mr-2"></div>
-//                     Garbage Overflow
-//                   </li>
-//                   <li className="flex items-center">
-//                     <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
-//                     Water Logging & Leakage
-//                   </li>
-//                   <li className="flex items-center">
-//                     <div className="w-2 h-2 bg-purple-500 rounded-full mr-2"></div>
-//                     Street Light Issues
-//                   </li>
-//                   <li className="flex items-center">
-//                     <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
-//                     Other Civic Issues
-//                   </li>
-//                 </ul>
-                
-//                 <div className="pt-4 border-t">
-//                   <div className="text-xs text-gray-500 space-y-2">
-//                     <div className="flex items-start">
-//                       <div className="text-blue-500 mr-2">🔹</div>
-//                       <span>Severity helps authorities prioritize faster</span>
-//                     </div>
-//                     <div className="flex items-start">
-//                       <div className="text-blue-500 mr-2">🔹</div>
-//                       <span>Image upload improves resolution speed by 60%</span>
-//                     </div>
-//                     <div className="flex items-start">
-//                       <div className="text-blue-500 mr-2">🔹</div>
-//                       <span>Average resolution time: 3-7 days</span>
-//                     </div>
-//                   </div>
-//                 </div>
-//               </div>
-//             </div>
-
-//             {/* MY COMPLAINTS SECTION */}
-//             {stats.total > 0 && !loading && (
-//               <div className="bg-white rounded-2xl shadow-lg p-5">
-//                 <h2 className="font-semibold text-lg mb-4">My Recent Reports</h2>
-//                 <div className="text-sm text-gray-500 text-center py-8">
-//                   <p>Complaint history feature coming soon...</p>
-//                   <button 
-//                     onClick={fetchStats}
-//                     className="mt-2 text-blue-600 hover:text-blue-800 text-sm font-medium"
-//                   >
-//                     Refresh Data
-//                   </button>
-//                 </div>
-//               </div>
-//             )}
-
-//             {/* FLOATING ACTION BUTTON */}
-//             <button
-//               onClick={() => {
-//                 // Use Delhi coordinates as fallback
-//                 setPoint({ lat: 28.61, lng: 77.20 });
-//               }}
-//               className="fixed bottom-6 right-6 bg-blue-600 text-white px-6 py-3 rounded-full shadow-lg hover:bg-blue-700 transition flex items-center gap-2 z-50"
-//             >
-//               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path>
-//               </svg>
-//               Report Issue
-//             </button>
-
-//             {/* COMPLAINT MODAL */}
-//             {point && (
-//               <ComplaintModal
-//                 lat={point.lat}
-//                 lng={point.lng}
-//                 onClose={handleComplaintSubmitted}
-//               />
-//             )}
-//           </div>
-//         ) : (
-//           /* PLAN SAFE ROUTE TAB */
-//           <div className="space-y-6">
-//             {/* WELCOME CARD */}
-//             <div className="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-2xl p-6">
-//               <div className="flex items-start">
-//                 <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mr-4">
-//                   <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
-//                   </svg>
-//                 </div>
-//                 <div>
-//                   <h2 className="text-xl font-semibold text-gray-800 mb-2">
-//                     🧭 AI-Powered Safe Route Planning
-//                   </h2>
-//                   <p className="text-gray-600">
-//                     Find the safest route that avoids potholes, garbage, water logging, and other urban issues.
-//                     Our AI analyzes real-time complaint data to keep your journey smooth and safe.
-//                   </p>
-//                   <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-//                     <div className="flex items-center">
-//                       <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
-//                       <span>Avoids high-risk areas automatically</span>
-//                     </div>
-//                     <div className="flex items-center">
-//                       <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
-//                       <span>Uses real-time urban issue data</span>
-//                     </div>
-//                     <div className="flex items-center">
-//                       <div className="w-2 h-2 bg-purple-500 rounded-full mr-2"></div>
-//                       <span>Prioritizes safety over speed</span>
-//                     </div>
-//                   </div>
-//                 </div>
-//               </div>
-//             </div>
-
-//             {/* ROUTE PLANNER COMPONENT
-//             <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-//               <RoutePlanner />
-//             </div> */}
-
-
-//             {/* HOW IT WORKS */}
-//             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-//               <div className="bg-white rounded-2xl shadow-lg p-5">
-//                 <h3 className="font-semibold text-gray-800 mb-4">How AI Route Planning Works</h3>
-//                 <div className="space-y-4">
-//                   <div className="flex items-start">
-//                     <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
-//                       <span className="text-blue-600 font-medium">1</span>
-//                     </div>
-//                     <div>
-//                       <div className="font-medium text-gray-700">Select Points</div>
-//                       <div className="text-sm text-gray-600">Click on map to choose start and end points</div>
-//                     </div>
-//                   </div>
-//                   <div className="flex items-start">
-//                     <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
-//                       <span className="text-green-600 font-medium">2</span>
-//                     </div>
-//                     <div>
-//                       <div className="font-medium text-gray-700">AI Analysis</div>
-//                       <div className="text-sm text-gray-600">ML algorithm analyzes complaint data and finds safest path</div>
-//                     </div>
-//                   </div>
-//                   <div className="flex items-start">
-//                     <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
-//                       <span className="text-purple-600 font-medium">3</span>
-//                     </div>
-//                     <div>
-//                       <div className="font-medium text-gray-700">Route Comparison</div>
-//                       <div className="text-sm text-gray-600">See safe route vs. fastest route with risk scores</div>
-//                     </div>
-//                   </div>
-//                 </div>
-//               </div>
-
-//               <div className="bg-white rounded-2xl shadow-lg p-5">
-//                 <h3 className="font-semibold text-gray-800 mb-4">Benefits of Safe Routes</h3>
-//                 <div className="space-y-3">
-//                   <div className="flex items-center p-3 bg-green-50 rounded-lg">
-//                     <svg className="w-5 h-5 text-green-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-//                     </svg>
-//                     <div>
-//                       <div className="font-medium text-green-800">Vehicle Safety</div>
-//                       <div className="text-xs text-green-700">Reduces wear and tear from potholes</div>
-//                     </div>
-//                   </div>
-//                   <div className="flex items-center p-3 bg-blue-50 rounded-lg">
-//                     <svg className="w-5 h-5 text-blue-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-//                     </svg>
-//                     <div>
-//                       <div className="font-medium text-blue-800">Personal Safety</div>
-//                       <div className="text-xs text-blue-700">Avoids flooded areas and garbage zones</div>
-//                     </div>
-//                   </div>
-//                   <div className="flex items-center p-3 bg-purple-50 rounded-lg">
-//                     <svg className="w-5 h-5 text-purple-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-//                     </svg>
-//                     <div>
-//                       <div className="font-medium text-purple-800">Time Efficiency</div>
-//                       <div className="text-xs text-purple-700">Avoids traffic from road repairs and issues</div>
-//                     </div>
-//                   </div>
-//                 </div>
-//               </div>
-//             </div>
-
-//             {/* QUICK SWITCH BUTTON */}
-//             <div className="text-center">
-//               <button
-//                 onClick={() => setActiveTab("report")}
-//                 className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium"
-//               >
-//                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-//                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-//                 </svg>
-//                 Back to Issue Reporting
-//               </button>
-//             </div>
-//           </div>
-//         )}
-//       </main>
-//     </div>
-//   );
-// }
 import { MapContainer, TileLayer, useMapEvents } from "react-leaflet";
 import { useState, useEffect } from "react";
 import axios from "axios";
@@ -487,428 +6,351 @@ import StatCard from "../components/StatCard";
 import OsrmRoutePlanner from "../ai_components/OsrmRoutePlanner";
 
 function ClickHandler({ onSelect }) {
-  useMapEvents({
-    click(e) {
-      onSelect(e.latlng);
-    },
-  });
+  useMapEvents({ click(e) { onSelect(e.latlng); } });
   return null;
 }
 
 export default function CitizenDashboard() {
   const [point, setPoint] = useState(null);
-  const [stats, setStats] = useState({
-    total: 0,
-    pending: 0,
-    resolved: 0
-  });
+  const [stats, setStats] = useState({ total: 0, pending: 0, inProgress: 0, resolved: 0 });
+  const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState("report"); // "report" or "plan"
+  const [activeTab, setActiveTab] = useState("report");
 
-  // Fetch statistics for the logged-in citizen
   const fetchStats = async () => {
     try {
       setLoading(true);
       setError("");
-      
       const token = localStorage.getItem("mapzy_token");
-      if (!token) {
-        throw new Error("Not authenticated");
-      }
+      if (!token) throw new Error("Not authenticated");
 
-      // Fetch user's complaints to calculate stats
-      const response = await axios.get(
-        "http://localhost:5001/api/complaints",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          params: {
-            limit: 1000 // Get all complaints for stats calculation
-          }
-        }
-      );
+      const response = await axios.get("http://localhost:5001/api/complaints", {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { limit: 1000 },
+      });
 
-      const complaints = response.data;
-      
-      // Calculate statistics
-      const total = complaints.length;
-      const pending = complaints.filter(c => c.status === 'PENDING').length;
-      const resolved = complaints.filter(c => c.status === 'RESOLVED').length;
-      
-      setStats({ total, pending, resolved });
-      
+      const data = response.data;
+      setComplaints(data);
+      setStats({
+        total: data.length,
+        pending: data.filter((c) => c.status === "PENDING").length,
+        inProgress: data.filter((c) => c.status === "IN_PROGRESS").length,
+        resolved: data.filter((c) => c.status === "RESOLVED").length,
+      });
     } catch (err) {
       console.error("Failed to fetch stats:", err);
-      setError("Failed to load statistics. Please try again.");
-      setStats({ total: 0, pending: 0, resolved: 0 });
+      setError("Failed to load statistics.");
+      setStats({ total: 0, pending: 0, inProgress: 0, resolved: 0 });
     } finally {
       setLoading(false);
     }
   };
 
-  // Fetch stats on component mount
-  useEffect(() => {
-    fetchStats();
-  }, []);
+  useEffect(() => { fetchStats(); }, []);
 
-  // Refresh stats when a new complaint is submitted
-  const handleComplaintSubmitted = () => {
-    fetchStats(); // Refresh stats
-    setPoint(null); // Close modal
-  };
+  const handleComplaintSubmitted = () => { fetchStats(); setPoint(null); };
+
+  const tabs = [
+    { key: "report", label: "Report Issues", emoji: "🚨", activeColor: "from-brand-600 to-brand-700" },
+    { key: "plan", label: "Plan Safe Route", emoji: "🧭", activeColor: "from-emerald-600 to-teal-600" },
+  ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-
-      {/* TOP BAR */}
-      <header className="h-14 bg-white border-b flex items-center justify-between px-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold text-blue-600">MapZy Citizen Portal</h1>
-          <div className="h-6 w-px bg-gray-300"></div>
-          <div className="text-sm text-gray-600">
-            {activeTab === "report" ? "Report Issues" : "Plan Safe Routes"}
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-4">
-          {loading ? (
-            <div className="text-sm text-gray-500 flex items-center">
-              <svg className="animate-spin h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+    <div className="min-h-screen bg-gray-50/80 flex flex-col">
+      {/* ─── Header ─── */}
+      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-gray-200/60">
+        <div className="h-16 px-6 flex items-center justify-between max-w-[1400px] mx-auto">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 flex items-center justify-center shadow-md">
+              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-              Loading...
             </div>
-          ) : error ? (
-            <div className="text-sm text-red-600">{error}</div>
-          ) : null}
-          
-          <button
-            onClick={() => {
-              localStorage.removeItem("mapzy_token");
-              localStorage.removeItem("mapzy_user");
-              window.location.href = "/auth";
-            }}
-            className="text-sm text-gray-600 hover:text-gray-800 px-3 py-1 rounded hover:bg-gray-100"
-          >
-            Logout
-          </button>
+            <h1 className="text-lg font-bold gradient-text">MapZy</h1>
+            <div className="h-5 w-px bg-gray-200" />
+            <span className="text-xs text-gray-400 font-medium hidden sm:block">
+              {activeTab === "report" ? "Report Issues" : "Plan Safe Routes"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {loading && (
+              <div className="flex items-center gap-2 text-xs text-gray-400">
+                <svg className="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Loading...
+              </div>
+            )}
+            {error && <span className="text-xs text-red-500">{error}</span>}
+            <button
+              onClick={() => { localStorage.clear(); window.location.href = "/auth"; }}
+              className="btn-ghost text-xs text-gray-500 hover:text-red-600"
+            >
+              Logout
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* TAB NAVIGATION */}
-      <div className="bg-white border-b px-8 py-6 shadow-sm">
-        <div className="flex gap-1 bg-gray-100 p-1 rounded-lg max-w-md">
-          <button
-            onClick={() => setActiveTab("report")}
-            className={`flex-1 py-2 rounded-md text-sm font-medium transition ${
-              activeTab === "report" 
-                ? "bg-blue-600 text-white shadow" 
-                : "text-gray-600 hover:text-gray-800 hover:bg-gray-200"
-            }`}
-          >
-            <div className="flex items-center justify-center gap-2">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-              Report Issues
-            </div>
-          </button>
-          <button
-            onClick={() => setActiveTab("plan")}
-            className={`flex-1 py-2 rounded-md text-sm font-medium transition ${
-              activeTab === "plan" 
-                ? "bg-green-600 text-white shadow" 
-                : "text-gray-600 hover:text-gray-800 hover:bg-gray-200"
-            }`}
-          >
-            <div className="flex items-center justify-center gap-2">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
-              </svg>
-              Plan Safe Route
-            </div>
-          </button>
+      {/* ─── Tab Navigation ─── */}
+      <div className="bg-white border-b border-gray-200/60 shadow-sm px-6">
+        <div className="max-w-[1400px] mx-auto py-3">
+          <div className="flex bg-gray-100 rounded-xl p-1 max-w-xs">
+            {tabs.map((t) => (
+              <button
+                key={t.key}
+                onClick={() => setActiveTab(t.key)}
+                className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-1.5
+                  ${activeTab === t.key
+                    ? `bg-gradient-to-r ${t.activeColor} text-white shadow-md`
+                    : "text-gray-500 hover:text-gray-700"
+                  }`}
+              >
+                <span>{t.emoji}</span>
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* MAIN CONTENT */}
-      <main className="flex-1 p-6">
-        
-        {/* REPORT ISSUES TAB */}
+      {/* ─── Main Content ─── */}
+      <main className="flex-1 px-6 py-6 max-w-[1400px] mx-auto w-full animate-fade-in">
+        {/* ─── REPORT TAB ─── */}
         {activeTab === "report" ? (
           <div className="space-y-6">
-            {/* STATS CARDS */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <StatCard 
-                title="Total Issues" 
-                value={loading ? "..." : stats.total.toString()} 
-                color="blue" 
-                loading={loading}
-                icon={
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-                  </svg>
-                }
-              />
-              <StatCard 
-                title="Pending" 
-                value={loading ? "..." : stats.pending.toString()} 
-                color="yellow" 
-                loading={loading}
-                icon={
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                  </svg>
-                }
-              />
-              <StatCard 
-                title="Resolved" 
-                value={loading ? "..." : stats.resolved.toString()} 
-                color="green" 
-                loading={loading}
-                icon={
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                  </svg>
-                }
-              />
+            {/* Stats */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <StatCard title="Total Issues" value={loading ? "..." : stats.total.toString()} color="blue" loading={loading}
+                icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>} />
+              <StatCard title="Pending" value={loading ? "..." : stats.pending.toString()} color="yellow" loading={loading}
+                icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>} />
+              <StatCard title="In Progress" value={loading ? "..." : stats.inProgress.toString()} color="violet" loading={loading}
+                icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>} />
+              <StatCard title="Resolved" value={loading ? "..." : stats.resolved.toString()} color="green" loading={loading}
+                icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>} />
             </div>
 
-            {/* MAP + SIDE PANEL */}
+            {/* Map + Side */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-              {/* MAP */}
-              <div className="lg:col-span-2 h-[420px] rounded-2xl overflow-hidden shadow-lg bg-white">
-                <MapContainer
-                  center={[28.61, 77.20]}
-                  zoom={13}
-                  style={{ height: "100%", width: "100%" }}
-                  scrollWheelZoom={true}
-                >
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
-                  <ClickHandler onSelect={setPoint} />
-                  
-                  {/* TODO: Add markers for user's complaints */}
-                </MapContainer>
-                
-                <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-2 rounded-lg shadow text-xs z-[1000]">
-                  <span className="font-medium">Tip:</span> Click anywhere on map to report an issue
+              <div className="lg:col-span-2 relative card overflow-hidden">
+                <div className="h-[420px]">
+                  <MapContainer center={[28.61, 77.20]} zoom={13} style={{ height: "100%", width: "100%" }} scrollWheelZoom={true}>
+                    <TileLayer
+                      attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+                      url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+                    />
+                    <ClickHandler onSelect={setPoint} />
+                  </MapContainer>
+                </div>
+                <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-2 rounded-xl shadow-sm text-xs z-[1000] border border-gray-200/50">
+                  <span className="font-semibold text-brand-600">Tip:</span> Click anywhere on map to report an issue
                 </div>
               </div>
 
-              {/* SIDE PANEL */}
-              <div className="bg-white rounded-2xl shadow-lg p-5 space-y-4">
-                <h2 className="font-semibold text-lg text-gray-800">Report an Issue</h2>
-                <p className="text-sm text-gray-600">
-                  Click anywhere on the map to report:
-                </p>
-                <ul className="text-sm text-gray-600 space-y-1">
-                  <li className="flex items-center">
-                    <div className="w-2 h-2 bg-red-500 rounded-full mr-2"></div>
-                    Potholes & Road Damage
-                  </li>
-                  <li className="flex items-center">
-                    <div className="w-2 h-2 bg-yellow-500 rounded-full mr-2"></div>
-                    Garbage Overflow
-                  </li>
-                  <li className="flex items-center">
-                    <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
-                    Water Logging & Leakage
-                  </li>
-                  <li className="flex items-center">
-                    <div className="w-2 h-2 bg-purple-500 rounded-full mr-2"></div>
-                    Street Light Issues
-                  </li>
-                  <li className="flex items-center">
-                    <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
-                    Other Civic Issues
-                  </li>
+              <div className="card p-5 space-y-4">
+                <h2 className="section-title">Report an Issue</h2>
+                <p className="text-sm text-gray-500">Click anywhere on the map to report:</p>
+                <ul className="text-sm text-gray-600 space-y-2.5">
+                  {[
+                    { color: "bg-red-500", label: "Potholes & Road Damage" },
+                    { color: "bg-amber-500", label: "Garbage Overflow" },
+                    { color: "bg-blue-500", label: "Water Logging & Leakage" },
+                    { color: "bg-violet-500", label: "Street Light Issues" },
+                    { color: "bg-emerald-500", label: "Other Civic Issues" },
+                  ].map((item) => (
+                    <li key={item.label} className="flex items-center gap-2.5">
+                      <div className={`w-2.5 h-2.5 rounded-full ${item.color}`} />
+                      {item.label}
+                    </li>
+                  ))}
                 </ul>
-                
-                <div className="pt-4 border-t">
-                  <div className="text-xs text-gray-500 space-y-2">
-                    <div className="flex items-start">
-                      <div className="text-blue-500 mr-2">🔹</div>
-                      <span>Severity helps authorities prioritize faster</span>
-                    </div>
-                    <div className="flex items-start">
-                      <div className="text-blue-500 mr-2">🔹</div>
-                      <span>Image upload improves resolution speed by 60%</span>
-                    </div>
-                    <div className="flex items-start">
-                      <div className="text-blue-500 mr-2">🔹</div>
-                      <span>Average resolution time: 3-7 days</span>
-                    </div>
+
+                <div className="pt-4 border-t border-gray-100">
+                  <div className="text-xs text-gray-400 space-y-2">
+                    {["Severity helps authorities prioritize faster", "Image upload improves resolution speed by 60%", "Average resolution time: 3-7 days"].map((tip) => (
+                      <div key={tip} className="flex items-start gap-2">
+                        <span className="text-brand-400 mt-px">💡</span>
+                        <span>{tip}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* MY COMPLAINTS SECTION */}
-            {stats.total > 0 && !loading && (
-              <div className="bg-white rounded-2xl shadow-lg p-5">
-                <h2 className="font-semibold text-lg mb-4">My Recent Reports</h2>
-                <div className="text-sm text-gray-500 text-center py-8">
-                  <p>Complaint history feature coming soon...</p>
-                  <button 
-                    onClick={fetchStats}
-                    className="mt-2 text-blue-600 hover:text-blue-800 text-sm font-medium"
-                  >
-                    Refresh Data
+            {/* Recent Reports */}
+            {complaints.length > 0 && !loading && (
+              <div className="card overflow-hidden">
+                <div className="p-5 border-b border-gray-100 flex items-center justify-between">
+                  <h2 className="section-title">My Recent Reports</h2>
+                  <button onClick={fetchStats} className="text-xs text-brand-600 hover:text-brand-800 font-semibold transition-colors flex items-center gap-1">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Refresh
                   </button>
                 </div>
+                <div className="divide-y divide-gray-100 max-h-[400px] overflow-y-auto scrollbar-thin">
+                  {complaints.slice(0, 20).map((c) => {
+                    const statusColors = {
+                      PENDING: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-500" },
+                      IN_PROGRESS: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500" },
+                      RESOLVED: { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500" },
+                    };
+                    const sevColors = ["bg-gray-400", "bg-emerald-500", "bg-amber-500", "bg-orange-500", "bg-red-500", "bg-red-700"];
+                    const sc = statusColors[c.status] || statusColors.PENDING;
+                    const timeAgo = (date) => {
+                      const diff = Date.now() - new Date(date).getTime();
+                      const mins = Math.floor(diff / 60000);
+                      if (mins < 60) return `${mins}m ago`;
+                      const hrs = Math.floor(mins / 60);
+                      if (hrs < 24) return `${hrs}h ago`;
+                      const days = Math.floor(hrs / 24);
+                      return `${days}d ago`;
+                    };
+                    return (
+                      <div key={c.id} className="px-5 py-3.5 hover:bg-gray-50/60 transition-colors flex items-start gap-3">
+                        <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${sevColors[c.severity] || sevColors[1]}`} />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm text-gray-800 font-medium truncate">{c.description || "No description"}</p>
+                          <div className="flex items-center gap-3 mt-1">
+                            <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ${sc.bg} ${sc.text}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${sc.dot}`} />
+                              {c.status?.replace("_", " ")}
+                            </span>
+                            <span className="text-[10px] text-gray-400">Sev {c.severity}/5</span>
+                            <span className="text-[10px] text-gray-400">{timeAgo(c.created_at)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {complaints.length > 20 && (
+                  <div className="px-5 py-2.5 bg-gray-50 border-t border-gray-100 text-center">
+                    <span className="text-[11px] text-gray-400">Showing 20 of {complaints.length} reports</span>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* FLOATING ACTION BUTTON */}
+            {/* FAB */}
             <button
-              onClick={() => {
-                // Use Delhi coordinates as fallback
-                setPoint({ lat: 28.61, lng: 77.20 });
-              }}
-              className="fixed bottom-6 right-6 bg-blue-600 text-white px-6 py-3 rounded-full shadow-lg hover:bg-blue-700 transition flex items-center gap-2 z-50"
+              onClick={() => setPoint({ lat: 28.61, lng: 77.20 })}
+              className="fixed bottom-6 right-6 bg-gradient-to-r from-brand-600 to-brand-700
+                        text-white px-6 py-3.5 rounded-2xl shadow-elevated
+                        hover:shadow-lg hover:scale-[1.02]
+                        transition-all duration-200 flex items-center gap-2.5 z-50
+                        active:scale-[0.98]"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" />
               </svg>
-              Report Issue
+              <span className="font-bold text-sm">Report Issue</span>
             </button>
 
-            {/* COMPLAINT MODAL */}
-            {point && (
-              <ComplaintModal
-                lat={point.lat}
-                lng={point.lng}
-                onClose={handleComplaintSubmitted}
-              />
-            )}
+            {point && <ComplaintModal lat={point.lat} lng={point.lng} onClose={handleComplaintSubmitted} />}
           </div>
         ) : (
-          /* PLAN SAFE ROUTE TAB */
+          /* ─── PLAN SAFE ROUTE TAB ─── */
           <div className="space-y-6">
-            {/* WELCOME CARD */}
-            <div className="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-2xl p-6">
-              <div className="flex items-start">
-                <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mr-4">
-                  <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+            {/* Hero */}
+            <div className="card p-6 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200/50">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md flex-shrink-0">
+                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                   </svg>
                 </div>
                 <div>
-                  <h2 className="text-xl font-semibold text-gray-800 mb-2">
-                    🧭 AI-Powered Safe Route Planning
-                  </h2>
-                  <p className="text-gray-600">
+                  <h2 className="text-xl font-bold text-gray-900 mb-1">🧭 AI-Powered Safe Route Planning</h2>
+                  <p className="text-gray-600 text-sm">
                     Find the safest route that avoids potholes, garbage, water logging, and other urban issues.
                     Our AI analyzes real-time complaint data to keep your journey smooth and safe.
                   </p>
-                  <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                    <div className="flex items-center">
-                      <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
-                      <span>Avoids high-risk areas automatically</span>
-                    </div>
-                    <div className="flex items-center">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
-                      <span>Uses real-time urban issue data</span>
-                    </div>
-                    <div className="flex items-center">
-                      <div className="w-2 h-2 bg-purple-500 rounded-full mr-2"></div>
-                      <span>Prioritizes safety over speed</span>
-                    </div>
+                  <div className="mt-3 flex flex-wrap gap-4 text-xs text-gray-500">
+                    {[
+                      { dot: "bg-emerald-500", text: "Avoids high-risk areas" },
+                      { dot: "bg-blue-500", text: "Uses real-time data" },
+                      { dot: "bg-violet-500", text: "Prioritizes safety" },
+                    ].map((f) => (
+                      <div key={f.text} className="flex items-center gap-1.5">
+                        <div className={`w-2 h-2 rounded-full ${f.dot}`} />
+                        {f.text}
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* ROUTE PLANNER COMPONENT */}
-            <div className="bg-white rounded-2xl shadow-lg overflow-hidden h-[600px] border border-gray-100">
-              <OsrmRoutePlanner />
+            {/* Route Planner */}
+            <div className="card overflow-hidden border border-gray-100">
+              <div className="h-[600px]">
+                <OsrmRoutePlanner />
+              </div>
             </div>
 
-
-            {/* HOW IT WORKS */}
+            {/* How It Works + Benefits */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl shadow-lg p-5">
-                <h3 className="font-semibold text-gray-800 mb-4">How AI Route Planning Works</h3>
+              <div className="card p-5">
+                <h3 className="section-title mb-4">How AI Route Planning Works</h3>
                 <div className="space-y-4">
-                  <div className="flex items-start">
-                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
-                      <span className="text-blue-600 font-medium">1</span>
+                  {[
+                    { num: "1", color: "blue", title: "Select Points", desc: "Click on map to choose start and end" },
+                    { num: "2", color: "emerald", title: "AI Analysis", desc: "ML algorithm finds safest path" },
+                    { num: "3", color: "violet", title: "Route Comparison", desc: "Safe vs fastest with risk scores" },
+                  ].map((s) => (
+                    <div key={s.num} className="flex items-start gap-3">
+                      <div className={`w-8 h-8 rounded-lg bg-gradient-to-br from-${s.color}-400 to-${s.color}-600 flex items-center justify-center text-white text-sm font-bold shadow-sm flex-shrink-0`}>
+                        {s.num}
+                      </div>
+                      <div>
+                        <div className="font-semibold text-sm text-gray-800">{s.title}</div>
+                        <div className="text-xs text-gray-500">{s.desc}</div>
+                      </div>
                     </div>
-                    <div>
-                      <div className="font-medium text-gray-700">Select Points</div>
-                      <div className="text-sm text-gray-600">Click on map to choose start and end points</div>
-                    </div>
-                  </div>
-                  <div className="flex items-start">
-                    <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
-                      <span className="text-green-600 font-medium">2</span>
-                    </div>
-                    <div>
-                      <div className="font-medium text-gray-700">AI Analysis</div>
-                      <div className="text-sm text-gray-600">ML algorithm analyzes complaint data and finds safest path</div>
-                    </div>
-                  </div>
-                  <div className="flex items-start">
-                    <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
-                      <span className="text-purple-600 font-medium">3</span>
-                    </div>
-                    <div>
-                      <div className="font-medium text-gray-700">Route Comparison</div>
-                      <div className="text-sm text-gray-600">See safe route vs. fastest route with risk scores</div>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl shadow-lg p-5">
-                <h3 className="font-semibold text-gray-800 mb-4">Benefits of Safe Routes</h3>
+              <div className="card p-5">
+                <h3 className="section-title mb-4">Benefits of Safe Routes</h3>
                 <div className="space-y-3">
-                  <div className="flex items-center p-3 bg-green-50 rounded-lg">
-                    <svg className="w-5 h-5 text-green-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                    <div>
-                      <div className="font-medium text-green-800">Vehicle Safety</div>
-                      <div className="text-xs text-green-700">Reduces wear and tear from potholes</div>
+                  {[
+                    { color: "emerald", title: "Vehicle Safety", desc: "Reduces wear from potholes", icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" },
+                    { color: "blue", title: "Personal Safety", desc: "Avoids flooded & garbage zones", icon: "M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" },
+                    { color: "violet", title: "Time Efficiency", desc: "Avoids road repair traffic", icon: "M13 10V3L4 14h7v7l9-11h-7z" },
+                  ].map((b) => (
+                    <div key={b.title} className={`flex items-center p-3 bg-${b.color}-50/60 rounded-xl`}>
+                      <div className={`w-9 h-9 rounded-lg bg-gradient-to-br from-${b.color}-400 to-${b.color}-600 flex items-center justify-center text-white shadow-sm mr-3 flex-shrink-0`}>
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={b.icon} />
+                        </svg>
+                      </div>
+                      <div>
+                        <div className={`font-semibold text-sm text-${b.color}-800`}>{b.title}</div>
+                        <div className={`text-xs text-${b.color}-600`}>{b.desc}</div>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center p-3 bg-blue-50 rounded-lg">
-                    <svg className="w-5 h-5 text-blue-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                    </svg>
-                    <div>
-                      <div className="font-medium text-blue-800">Personal Safety</div>
-                      <div className="text-xs text-blue-700">Avoids flooded areas and garbage zones</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center p-3 bg-purple-50 rounded-lg">
-                    <svg className="w-5 h-5 text-purple-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                    </svg>
-                    <div>
-                      <div className="font-medium text-purple-800">Time Efficiency</div>
-                      <div className="text-xs text-purple-700">Avoids traffic from road repairs and issues</div>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             </div>
 
-            {/* QUICK SWITCH BUTTON */}
+            {/* Back to report */}
             <div className="text-center">
               <button
                 onClick={() => setActiveTab("report")}
-                className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium"
+                className="btn-ghost text-brand-600 hover:text-brand-800 font-semibold inline-flex items-center gap-2"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
                 Back to Issue Reporting
               </button>

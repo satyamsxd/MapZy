@@ -8,9 +8,6 @@ import HotspotPanel from "../ai_components/HotspotPanel";
 import StatCard from "../components/StatCard";
 import Leaderboard from "../components/Leaderboard";
 
-
-// Add in the AdminDashboard JSX (after the main content):
-
 export default function AdminDashboard() {
   const [totalComplaints, setTotalComplaints] = useState(0);
   const [highPriority, setHighPriority] = useState(0);
@@ -18,74 +15,43 @@ export default function AdminDashboard() {
   const [avgResolutionTime, setAvgResolutionTime] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState("heatmap"); // "heatmap" or "ai"
-  
-  // Filter states
-  const [filters, setFilters] = useState({
-    severity: "",
-    status: "",
-    dateRange: "7d"
-  });
+  const [activeTab, setActiveTab] = useState("heatmap");
+  const [filters, setFilters] = useState({ severity: "", status: "", dateRange: "7d" });
 
-  // Fetch admin statistics
   const fetchAdminStats = async () => {
     try {
       setLoading(true);
       setError("");
-      
       const token = localStorage.getItem("mapzy_token");
-      if (!token) {
-        throw new Error("Not authenticated");
-      }
+      if (!token) throw new Error("Not authenticated");
 
-      // Fetch all complaints for admin
-      const response = await axios.get(
-        "http://localhost:5001/api/complaints",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          params: {
-            limit: 1000,
-            ...(filters.severity && { severity: filters.severity }),
-            ...(filters.status && { status: filters.status })
-          }
-        }
-      );
+      const response = await axios.get("http://localhost:5001/api/complaints", {
+        headers: { Authorization: `Bearer ${token}` },
+        params: {
+          limit: 1000,
+          ...(filters.severity && { severity: filters.severity }),
+          ...(filters.status && { status: filters.status }),
+        },
+      });
 
       const complaints = response.data;
-      
-      // Calculate statistics
-      const total = complaints.length;
-      const highPriorityCount = complaints.filter(c => c.severity >= 4).length;
-      
-      // Calculate SLA breaches (complaints older than 7 days and still pending)
       const now = new Date();
-      const slaBreachedCount = complaints.filter(c => {
-        if (c.status !== 'PENDING') return false;
-        const created = new Date(c.created_at);
-        const daysOld = (now - created) / (1000 * 60 * 60 * 24);
-        return daysOld > 7;
-      }).length;
-      
-      // Calculate average resolution time for resolved complaints
-      const resolvedComplaints = complaints.filter(c => c.status === 'RESOLVED');
-      let totalResolutionTime = 0;
-      resolvedComplaints.forEach(c => {
-        const created = new Date(c.created_at);
-        const resolved = new Date(c.updated_at || c.created_at);
-        const hours = (resolved - created) / (1000 * 60 * 60);
-        totalResolutionTime += hours;
+
+      setTotalComplaints(complaints.length);
+      setHighPriority(complaints.filter((c) => c.severity >= 4).length);
+      setSlaBreached(
+        complaints.filter((c) => {
+          if (c.status !== "PENDING") return false;
+          return (now - new Date(c.created_at)) / (1000 * 60 * 60 * 24) > 7;
+        }).length
+      );
+
+      const resolved = complaints.filter((c) => c.status === "RESOLVED");
+      let totalTime = 0;
+      resolved.forEach((c) => {
+        totalTime += (new Date(c.updated_at || c.created_at) - new Date(c.created_at)) / (1000 * 60 * 60);
       });
-      const avgTime = resolvedComplaints.length > 0 
-        ? Math.round(totalResolutionTime / resolvedComplaints.length) 
-        : 0;
-      
-      setTotalComplaints(total);
-      setHighPriority(highPriorityCount);
-      setSlaBreached(slaBreachedCount);
-      setAvgResolutionTime(avgTime);
-      
+      setAvgResolutionTime(resolved.length > 0 ? Math.round(totalTime / resolved.length) : 0);
     } catch (err) {
       console.error("Failed to fetch admin stats:", err);
       setError("Failed to load dashboard data. Please try again.");
@@ -94,136 +60,121 @@ export default function AdminDashboard() {
     }
   };
 
-  // Fetch stats on component mount and when filters change
-  useEffect(() => {
-    fetchAdminStats();
-  }, [filters]);
+  useEffect(() => { fetchAdminStats(); }, [filters]);
 
-  // Handle filter changes
-  const handleFilterChange = (filterType, value) => {
-    setFilters(prev => ({
-      ...prev,
-      [filterType]: value
-    }));
-  };
+  const handleFilterChange = (type, value) => setFilters((p) => ({ ...p, [type]: value }));
+  const handleNewComplaint = () => fetchAdminStats();
 
-  // Handle new complaint from socket
-  const handleNewComplaint = () => {
-    fetchAdminStats(); // Refresh stats
-  };
+  const tabs = [
+    { key: "heatmap", label: "Traditional View", emoji: "📊" },
+    { key: "ai", label: "AI Analysis", emoji: "🧠" },
+  ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-
-      {/* HEADER */}
-      <header className="h-14 bg-white border-b px-6 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold text-indigo-600">MapZy Admin Portal</h1>
-          <div className="h-6 w-px bg-gray-300"></div>
-          <div className="text-sm text-gray-600">
-            {localStorage.getItem("mapzy_user") 
-              ? JSON.parse(localStorage.getItem("mapzy_user")).role 
-              : "Admin"}
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-4">
-          {loading && (
-            <div className="text-sm text-gray-500 flex items-center">
-              <svg className="animate-spin h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-              </svg>
-              Loading...
+    <div className="min-h-screen bg-gray-50/80">
+      {/* ─── Header ─── */}
+      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-gray-200/60">
+        <div className="h-16 px-6 flex items-center justify-between max-w-[1600px] mx-auto">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 flex items-center justify-center shadow-md">
+                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <h1 className="text-lg font-bold gradient-text">MapZy Admin</h1>
             </div>
-          )}
-          
-          <button
-            onClick={() => {
-              localStorage.removeItem("mapzy_token");
-              localStorage.removeItem("mapzy_user");
-              window.location.href = "/auth";
-            }}
-            className="text-sm text-gray-600 hover:text-gray-800 px-3 py-1 rounded hover:bg-gray-100"
-          >
-            Logout
-          </button>
+            <div className="h-5 w-px bg-gray-200" />
+            <span className="badge bg-brand-50 text-brand-700 border border-brand-200">
+              Admin Portal
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {loading && (
+              <div className="flex items-center gap-2 text-xs text-gray-400">
+                <svg className="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Syncing...
+              </div>
+            )}
+            <button
+              onClick={() => { localStorage.clear(); window.location.href = "/auth"; }}
+              className="btn-ghost text-xs text-gray-500 hover:text-red-600"
+            >
+              <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              Logout
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* FILTER BAR */}
-      <div className="bg-white border-b px-6 py-3 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            {/* Tab Navigation */}
-            <div className="flex gap-1 bg-gray-100 p-1 rounded-lg">
-              <button
-                onClick={() => setActiveTab("heatmap")}
-                className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${
-                  activeTab === "heatmap" 
-                    ? "bg-white text-indigo-600 shadow" 
-                    : "text-gray-600 hover:text-gray-800"
-                }`}
-              >
-                📊 Traditional View
-              </button>
-              <button
-                onClick={() => setActiveTab("ai")}
-                className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${
-                  activeTab === "ai" 
-                    ? "bg-white text-indigo-600 shadow" 
-                    : "text-gray-600 hover:text-gray-800"
-                }`}
-              >
-                🧠 AI Analysis
-              </button>
-            </div>
-            
-            <div className="text-sm text-gray-500">
-              {activeTab === "heatmap" ? "Traditional heatmap view" : "AI-powered insights"}
-            </div>
-          </div>
-          
+      {/* ─── Filter / Tab Bar ─── */}
+      <div className="bg-white border-b border-gray-200/60 shadow-sm">
+        <div className="px-6 py-3 flex items-center justify-between max-w-[1600px] mx-auto flex-wrap gap-3">
+          {/* Tabs */}
           <div className="flex items-center gap-4">
-            {/* Severity Filter */}
-            <div>
-              <label className="text-xs font-medium text-gray-500 block mb-1">Severity</label>
-              <select 
-                value={filters.severity}
-                onChange={(e) => handleFilterChange("severity", e.target.value)}
-                className="text-sm border rounded px-3 py-1.5 min-w-[120px]"
-              >
-                <option value="">All</option>
-                <option value="1">Low (1)</option>
-                <option value="2">Medium-Low (2)</option>
-                <option value="3">Medium (3)</option>
-                <option value="4">High (4)</option>
-                <option value="5">Critical (5)</option>
-              </select>
+            <div className="flex bg-gray-100 rounded-xl p-1">
+              {tabs.map((t) => (
+                <button
+                  key={t.key}
+                  onClick={() => setActiveTab(t.key)}
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200
+                    ${activeTab === t.key
+                      ? "bg-white text-brand-700 shadow-sm"
+                      : "text-gray-500 hover:text-gray-700"
+                    }`}
+                >
+                  <span className="mr-1.5">{t.emoji}</span>
+                  {t.label}
+                </button>
+              ))}
             </div>
-            
-            {/* Status Filter */}
-            <div>
-              <label className="text-xs font-medium text-gray-500 block mb-1">Status</label>
-              <select 
-                value={filters.status}
-                onChange={(e) => handleFilterChange("status", e.target.value)}
-                className="text-sm border rounded px-3 py-1.5 min-w-[120px]"
-              >
-                <option value="">All</option>
-                <option value="PENDING">Pending</option>
-                <option value="IN_PROGRESS">In Progress</option>
-                <option value="RESOLVED">Resolved</option>
-              </select>
-            </div>
-            
-            {/* Refresh Button */}
+            <span className="text-xs text-gray-400 hidden md:block">
+              {activeTab === "heatmap" ? "Traditional heatmap view" : "AI-powered insights & clustering"}
+            </span>
+          </div>
+
+          {/* Filters */}
+          <div className="flex items-center gap-3">
+            <select
+              value={filters.severity}
+              onChange={(e) => handleFilterChange("severity", e.target.value)}
+              className="text-xs border border-gray-200 rounded-lg px-3 py-2 bg-gray-50
+                        focus:border-brand-400 focus:ring-1 focus:ring-brand-100 outline-none min-w-[110px]"
+            >
+              <option value="">All Severity</option>
+              <option value="1">Low (1)</option>
+              <option value="2">Medium (2)</option>
+              <option value="3">Medium (3)</option>
+              <option value="4">High (4)</option>
+              <option value="5">Critical (5)</option>
+            </select>
+
+            <select
+              value={filters.status}
+              onChange={(e) => handleFilterChange("status", e.target.value)}
+              className="text-xs border border-gray-200 rounded-lg px-3 py-2 bg-gray-50
+                        focus:border-brand-400 focus:ring-1 focus:ring-brand-100 outline-none min-w-[110px]"
+            >
+              <option value="">All Status</option>
+              <option value="PENDING">Pending</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="RESOLVED">Resolved</option>
+            </select>
+
             <button
               onClick={fetchAdminStats}
-              className="mt-5 text-sm bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-3 py-1.5 rounded flex items-center gap-2"
+              className="text-xs bg-brand-50 text-brand-600 hover:bg-brand-100
+                        px-3 py-2 rounded-lg font-semibold flex items-center gap-1.5 transition-colors"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
               Refresh
             </button>
@@ -231,314 +182,208 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* MAIN CONTENT */}
-      <div className="flex-1 p-6 space-y-6">
-        
-        {/* STATS CARDS */}
+      {/* ─── Main Content ─── */}
+      <main className="px-6 py-6 max-w-[1600px] mx-auto space-y-6 animate-fade-in">
+        {/* Stats Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard 
-            title="Total Complaints" 
-            value={loading ? "..." : totalComplaints.toString()} 
-            color="blue" 
-            loading={loading}
-            icon={
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-              </svg>
-            }
-          />
-          <StatCard 
-            title="High Priority" 
-            value={loading ? "..." : highPriority.toString()} 
-            color="red" 
-            loading={loading}
-            icon={
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.998-.833-2.732 0L4.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-              </svg>
-            }
-          />
-          <StatCard 
-            title="SLA Breached" 
-            value={loading ? "..." : slaBreached.toString()} 
-            color="yellow" 
-            loading={loading}
-            icon={
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-            }
-          />
-          <StatCard 
-            title="Avg. Resolution (hrs)" 
-            value={loading ? "..." : avgResolutionTime.toString()} 
-            color="green" 
-            loading={loading}
-            icon={
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-              </svg>
-            }
-          />
-        </div>
-        <div className="mt-6">
-            <Leaderboard />
+          <StatCard title="Total Complaints" value={loading ? "..." : totalComplaints.toString()} color="blue" loading={loading}
+            icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>} />
+          <StatCard title="High Priority" value={loading ? "..." : highPriority.toString()} color="red" loading={loading}
+            icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.998-.833-2.732 0L4.732 16.5c-.77.833.192 2.5 1.732 2.5z" /></svg>} />
+          <StatCard title="SLA Breached" value={loading ? "..." : slaBreached.toString()} color="yellow" loading={loading}
+            icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>} />
+          <StatCard title="Avg. Resolution (hrs)" value={loading ? "..." : avgResolutionTime.toString()} color="green" loading={loading}
+            icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>} />
         </div>
 
-        {/* TRADITIONAL VIEW */}
+        {/* Leaderboard */}
+        <Leaderboard />
+
+        {/* ─── Traditional View ─── */}
         {activeTab === "heatmap" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            {/* HEATMAP - 2/3 width */}
-            <div className="lg:col-span-2 bg-white rounded-2xl shadow-lg overflow-hidden">
-              <div className="p-4 border-b">
-                <h2 className="font-semibold text-gray-800">Complaint Heatmap</h2>
-                <p className="text-xs text-gray-500">
-                  Red zones indicate high complaint density and severity
-                </p>
+            <div className="lg:col-span-2 card overflow-hidden">
+              <div className="p-5 border-b border-gray-100">
+                <h2 className="section-title">Complaint Heatmap</h2>
+                <p className="text-xs text-gray-400 mt-0.5">Red zones = high complaint density & severity</p>
               </div>
               <div className="h-[500px]">
                 <AdminHeatmap onNew={handleNewComplaint} filters={filters} />
               </div>
             </div>
 
-            {/* COMPLAINT LIST - 1/3 width */}
-            <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-              <div className="p-4 border-b">
-                <div className="flex justify-between items-center">
-                  <h2 className="font-semibold text-gray-800">Recent Complaints</h2>
-                  <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
-                    {loading ? "..." : totalComplaints} total
-                  </span>
-                </div>
+            <div className="card overflow-hidden">
+              <div className="p-5 border-b border-gray-100 flex justify-between items-center">
+                <h2 className="section-title">Recent Complaints</h2>
+                <span className="badge bg-gray-100 text-gray-600">{loading ? "..." : totalComplaints}</span>
               </div>
-              <div className="h-[500px] overflow-y-auto">
+              <div className="h-[500px] overflow-y-auto scrollbar-thin">
                 <ComplaintList filters={filters} />
               </div>
             </div>
-
           </div>
         )}
 
-        {/* AI ANALYSIS VIEW */}
+        {/* ─── AI Analysis View ─── */}
         {activeTab === "ai" && (
           <>
-            {/* AI-ENHANCED HEATMAP */}
-            <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-              <div className="p-4 border-b">
-                <div className="flex justify-between items-center">
-                  <div>
-                    <h2 className="font-semibold text-gray-800">🧠 AI-Enhanced Heatmap</h2>
-                    <p className="text-xs text-gray-500">
-                      Machine learning identifies clusters and hotspots automatically
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1">
-                      <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                      <span className="text-xs">Hotspots</span>
+            <div className="card overflow-hidden">
+              <div className="p-5 border-b border-gray-100 flex justify-between items-center flex-wrap gap-3">
+                <div>
+                  <h2 className="section-title">🧠 AI-Enhanced Heatmap</h2>
+                  <p className="text-xs text-gray-400 mt-0.5">ML identifies clusters & hotspots automatically</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  {[
+                    { color: "bg-red-500", label: "Hotspots" },
+                    { color: "bg-amber-500", label: "Clusters" },
+                    { color: "bg-blue-500", label: "Heatmap" },
+                  ].map((l) => (
+                    <div key={l.label} className="flex items-center gap-1.5">
+                      <div className={`w-2.5 h-2.5 rounded-full ${l.color}`} />
+                      <span className="text-xs text-gray-500">{l.label}</span>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                      <span className="text-xs">Clusters</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                      <span className="text-xs">Heatmap</span>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
-              <div className="h-[500px]">
-                <ClusterHeatmap />
-              </div>
+              <div className="h-[500px]"><ClusterHeatmap /></div>
             </div>
 
-            {/* AI ANALYSIS PANELS */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="h-[400px]">
-                <AiHotspots />
-              </div>
-              <div className="h-[400px]">
-                <HotspotPanel />
-              </div>
+              <div className="h-[400px]"><AiHotspots /></div>
+              <div className="h-[400px]"><HotspotPanel /></div>
             </div>
 
-            {/* AI INSIGHTS */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <h2 className="font-semibold text-gray-800 mb-4">🤖 AI Insights & Recommendations</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                        <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            {/* AI Insights */}
+            <div className="card p-6">
+              <h2 className="section-title mb-5">🤖 AI Insights & Recommendations</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {[
+                  { title: "How AI Clustering Works", color: "blue", icon: "M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
+                    items: ["DBSCAN algorithm groups nearby complaints", "Considers location proximity + severity", "Auto-identifies high-density areas", "Priority scores 0-100 per cluster"] },
+                  { title: "Benefits", color: "emerald", icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+                    items: ["Hidden patterns in complaint data", "Efficient resource allocation", "Reduced response time for critical areas", "Predictive analysis for future hotspots"] },
+                  { title: "Priority Scoring (0-100)", color: "violet", icon: "M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z",
+                    items: ["80-100: Critical — Immediate Action", "60-79: High — Today", "40-59: Medium — This Week", "0-39: Low — Monitor"] },
+                  { title: "Coming Soon", color: "amber", icon: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
+                    items: ["Route Planning (avoid problem areas)", "Predictive Analytics (future hotspots)", "Automated Task Assignment", "Performance Leaderboards"] },
+                ].map((card) => (
+                  <div key={card.title} className={`p-5 bg-${card.color}-50/60 rounded-xl border border-${card.color}-200/50`}>
+                    <div className="flex items-center gap-2.5 mb-3">
+                      <div className={`w-8 h-8 bg-gradient-to-br from-${card.color}-400 to-${card.color}-600 rounded-lg flex items-center justify-center shadow-sm`}>
+                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={card.icon} />
                         </svg>
                       </div>
-                      <h3 className="font-medium text-gray-800">How AI Clustering Works</h3>
+                      <h3 className="font-bold text-sm text-gray-800">{card.title}</h3>
                     </div>
-                    <ul className="text-sm text-gray-600 space-y-1">
-                      <li className="flex items-start">
-                        <span className="text-blue-500 mr-2">•</span>
-                        <span>Uses DBSCAN algorithm to group nearby complaints</span>
-                      </li>
-                      <li className="flex items-start">
-                        <span className="text-blue-500 mr-2">•</span>
-                        <span>Considers both location proximity and severity</span>
-                      </li>
-                      <li className="flex items-start">
-                        <span className="text-blue-500 mr-2">•</span>
-                        <span>Automatically identifies high-density areas</span>
-                      </li>
-                      <li className="flex items-start">
-                        <span className="text-blue-500 mr-2">•</span>
-                        <span>Calculates priority scores (0-100) for each cluster</span>
-                      </li>
+                    <ul className="space-y-1.5">
+                      {card.items.map((item, i) => (
+                        <li key={i} className="flex items-start text-xs text-gray-600">
+                          <span className={`text-${card.color}-500 mr-2 mt-px`}>•</span>
+                          {item}
+                        </li>
+                      ))}
                     </ul>
                   </div>
-                  
-                  <div className="p-4 bg-green-50 rounded-lg border border-green-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                        <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                      </div>
-                      <h3 className="font-medium text-gray-800">Benefits</h3>
-                    </div>
-                    <ul className="text-sm text-gray-600 space-y-1">
-                      <li className="flex items-start">
-                        <span className="text-green-500 mr-2">✓</span>
-                        <span>Identifies hidden patterns in complaint data</span>
-                      </li>
-                      <li className="flex items-start">
-                        <span className="text-green-500 mr-2">✓</span>
-                        <span>Prioritizes resource allocation efficiently</span>
-                      </li>
-                      <li className="flex items-start">
-                        <span className="text-green-500 mr-2">✓</span>
-                        <span>Reduces response time for critical areas</span>
-                      </li>
-                      <li className="flex items-start">
-                        <span className="text-green-500 mr-2">✓</span>
-                        <span>Predictive analysis for future problem areas</span>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                
-                <div className="space-y-4">
-                  <div className="p-4 bg-purple-50 rounded-lg border border-purple-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
-                        <svg className="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path>
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path>
-                        </svg>
-                      </div>
-                      <h3 className="font-medium text-gray-800">Priority Scoring (0-100)</h3>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">80-100:</span>
-                        <span className="text-sm font-medium text-red-600">Critical - Immediate Action</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">60-79:</span>
-                        <span className="text-sm font-medium text-orange-600">High - Today</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">40-59:</span>
-                        <span className="text-sm font-medium text-yellow-600">Medium - This Week</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">0-39:</span>
-                        <span className="text-sm font-medium text-green-600">Low - Monitor</span>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="p-4 bg-orange-50 rounded-lg border border-orange-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
-                        <svg className="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                      </div>
-                      <h3 className="font-medium text-gray-800">Next AI Features</h3>
-                    </div>
-                    <div className="text-sm text-gray-600 space-y-2">
-                      <div className="flex items-center">
-                        <div className="w-2 h-2 bg-gray-300 rounded-full mr-2"></div>
-                        <span>Route Planning (Avoid problem areas)</span>
-                      </div>
-                      <div className="flex items-center">
-                        <div className="w-2 h-2 bg-gray-300 rounded-full mr-2"></div>
-                        <span>Predictive Analytics (Future hotspots)</span>
-                      </div>
-                      <div className="flex items-center">
-                        <div className="w-2 h-2 bg-gray-300 rounded-full mr-2"></div>
-                        <span>Automated Task Assignment</span>
-                      </div>
-                      <div className="flex items-center">
-                        <div className="w-2 h-2 bg-gray-300 rounded-full mr-2"></div>
-                        <span>Performance Leaderboards</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           </>
         )}
 
-        {/* ERROR MESSAGE */}
+        {/* Error */}
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-            <div className="flex items-center">
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-              {error}
-            </div>
+          <div className="flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded-xl text-sm">
+            <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            {error}
           </div>
         )}
 
-        {/* QUICK ACTIONS */}
-        <div className="bg-white rounded-2xl shadow-lg p-5">
-          <h2 className="font-semibold text-gray-800 mb-4">Quick Actions</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <button className="text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-4 py-3 rounded-lg flex items-center justify-center gap-2">
+        {/* Quick Actions */}
+        <div className="card p-5">
+          <h2 className="section-title mb-4">Quick Actions</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {/* Generate Report */}
+            <button
+              onClick={async () => {
+                try {
+                  const token = localStorage.getItem("mapzy_token");
+                  const res = await axios.get("http://localhost:5001/api/complaints/export/csv", {
+                    headers: { Authorization: `Bearer ${token}` },
+                    responseType: "blob",
+                  });
+                  const url = window.URL.createObjectURL(new Blob([res.data]));
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.setAttribute("download", `mapzy_report_${new Date().toISOString().slice(0,10)}.csv`);
+                  document.body.appendChild(link);
+                  link.click();
+                  link.remove();
+                  window.URL.revokeObjectURL(url);
+                } catch (err) {
+                  console.error("Export failed:", err);
+                  alert("Failed to generate report. Is the backend running?");
+                }
+              }}
+              className="text-sm bg-blue-50 text-blue-600 hover:bg-blue-100
+                         px-4 py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2.5
+                         transition-all duration-200 hover:shadow-sm active:scale-[0.98]"
+            >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               Generate Report
             </button>
-            <button className="text-sm bg-green-50 text-green-600 hover:bg-green-100 px-4 py-3 rounded-lg flex items-center justify-center gap-2">
+
+            {/* Bulk Update Status */}
+            <button
+              onClick={async () => {
+                const confirmed = window.confirm(
+                  "This will move ALL Pending complaints to In Progress. Continue?"
+                );
+                if (!confirmed) return;
+                try {
+                  const token = localStorage.getItem("mapzy_token");
+                  const res = await axios.patch(
+                    "http://localhost:5001/api/complaints/bulk-update",
+                    { fromStatus: "PENDING", toStatus: "IN_PROGRESS" },
+                    { headers: { Authorization: `Bearer ${token}` } }
+                  );
+                  alert(`✅ ${res.data.count} complaints updated to In Progress`);
+                  fetchAdminStats();
+                } catch (err) {
+                  console.error("Bulk update failed:", err);
+                  alert("Bulk update failed. " + (err.response?.data?.message || err.message));
+                }
+              }}
+              className="text-sm bg-emerald-50 text-emerald-600 hover:bg-emerald-100
+                         px-4 py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2.5
+                         transition-all duration-200 hover:shadow-sm active:scale-[0.98]"
+            >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
               </svg>
               Bulk Update Status
             </button>
-            <button 
+
+            {/* View AI Analytics */}
+            <button
               onClick={() => setActiveTab("ai")}
-              className="text-sm bg-purple-50 text-purple-600 hover:bg-purple-100 px-4 py-3 rounded-lg flex items-center justify-center gap-2"
+              className="text-sm bg-violet-50 text-violet-600 hover:bg-violet-100
+                         px-4 py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2.5
+                         transition-all duration-200 hover:shadow-sm active:scale-[0.98]"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
               View AI Analytics
             </button>
           </div>
         </div>
-      </div>
+      </main>
     </div>
-
   );
-      // After the existing content, add:
-<div className="mt-6">
-  <Leaderboard />
-</div>
-
 }

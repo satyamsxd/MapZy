@@ -4,7 +4,7 @@ const pool = new Pool({
   user: 'postgres',
   host: 'localhost',
   database: 'mapzy',
-  password: 'Kanav*2005',
+  password: process.env.DB_PASSWORD,
   port: 5432,
 });
 

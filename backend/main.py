@@ -1,19 +1,22 @@
 # FastAPI Main Application
-from fastapi import FastAPI, UploadFile, File, Form, Depends
+from fastapi import FastAPI, UploadFile, File, Form, Depends, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 import jwt
 import uuid
 import os
+import psycopg2
+from datetime import datetime
 
 # Import AI modules
 from ai.clustering import GeospatialClusterer
 from ai.models import ClusteringRequest
 
 # Database configuration
-DATABASE_URL = "postgresql://postgres:satyam4db@localhost:5432/mapzy"
-JWT_SECRET = "mapzy_super_secret"
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:satyam4db@localhost:5432/mapzy")
+DB_URL = DATABASE_URL
+JWT_SECRET = os.getenv("JWT_SECRET", "mapzy_super_secret")
 
 # Create database engine
 engine = create_engine(DATABASE_URL)
@@ -25,7 +28,11 @@ app = FastAPI(title="MapZy AI Service", version="1.0.0")
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, restrict to your frontend URL
+    allow_origins=[
+        "http://localhost:5173",  # React Frontend dev
+        "http://localhost:5001",  # Node.js Backend
+        os.getenv("FRONTEND_URL", "https://mapzy-demo.com") # Production frontend
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -111,8 +118,6 @@ async def cluster_complaints(request: ClusteringRequest):
             "hotspots": [],
             "statistics": {"error": True}
         }
-
-        # Add these endpoints to the existing FastAPI app
 
 @app.post("/api/heatmap/grid-optimized")
 async def heatmap_grid_optimized(request: Request):

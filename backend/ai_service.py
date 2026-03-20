@@ -342,7 +342,7 @@ class RoutePlanner:
 
 
 # Database connection for real data
-DB_URL = "postgresql://postgres:Kanav*2005@localhost:5432/mapzy"
+DB_URL = os.getenv("DATABASE_URL")
 
 def get_complaints_from_db():
     """Fetch real complaints from database"""
@@ -498,7 +498,7 @@ def health():
 @app.post("/api/ai/cluster", response_model=ClusteringResponse)
 async def cluster_endpoint(request: ClusteringRequest):
     try:
-        complaints_data = [c.dict() for c in request.complaints]
+        complaints_data = [c.model_dump() for c in request.complaints]
         
         if request.eps_km:
             clusterer.eps = request.eps_km / 111.0

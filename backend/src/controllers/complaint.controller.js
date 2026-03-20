@@ -241,3 +241,124 @@ exports.getComplaints = async (req, res) => {
     res.status(500).json({ message: "Failed to fetch complaints" });
   }
 };
+
+/* =========================
+   BULK UPDATE STATUS
+========================= */
+exports.bulkUpdateStatus = async (req, res) => {
+  try {
+    const { fromStatus, toStatus } = req.body;
+
+    if (!fromStatus || !toStatus) {
+      return res.status(400).json({ message: "fromStatus and toStatus are required" });
+    }
+
+    const validStatuses = ["PENDING", "IN_PROGRESS", "RESOLVED"];
+    if (!validStatuses.includes(fromStatus) || !validStatuses.includes(toStatus)) {
+      return res.status(400).json({ message: "Invalid status value" });
+    }
+
+    const result = await pool.query(
+      `UPDATE complaints SET status = $1, updated_at = NOW() WHERE status = $2 RETURNING id`,
+      [toStatus, fromStatus]
+    );
+
+    res.json({
+      message: `Updated ${result.rowCount} complaints from ${fromStatus} to ${toStatus}`,
+      count: result.rowCount,
+      ids: result.rows.map(r => r.id),
+    });
+  } catch (err) {
+    console.error("BULK UPDATE ERROR:", err);
+    res.status(500).json({ message: "Bulk update failed" });
+  }
+};
+
+/* =========================
+   EXPORT CSV REPORT
+========================= */
+exports.exportCsv = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        c.id,
+        c.description,
+        c.severity,
+        c.status,
+        ST_Y(c.location::geometry) as lat,
+        ST_X(c.location::geometry) as lng,
+        c.created_at,
+        c.updated_at,
+        c.image_url,
+        u.full_name as reported_by,
+        u.email as reporter_email
+      FROM complaints c
+      LEFT JOIN users u ON c.user_id = u.id
+      ORDER BY c.created_at DESC
+    `);
+
+    const rows = result.rows;
+
+    // Build CSV
+    const headers = ["ID","Description","Severity","Status","Latitude","Longitude","Created At","Updated At","Image","Reported By","Email"];
+    const csvLines = [headers.join(",")];
+
+    rows.forEach(r => {
+      const line = [
+        r.id,
+        `"${(r.description || "").replace(/"/g, '""')}"`,
+        r.severity,
+        r.status,
+        r.lat,
+        r.lng,
+        r.created_at,
+        r.updated_at || "",
+        r.image_url || "",
+        `"${(r.reported_by || "").replace(/"/g, '""')}"`,
+        r.reporter_email || "",
+      ].join(",");
+      csvLines.push(line);
+    });
+
+    const csv = csvLines.join("\n");
+
+    res.setHeader("Content-Type", "text/csv");
+    res.setHeader("Content-Disposition", `attachment; filename=mapzy_complaints_${Date.now()}.csv`);
+    res.send(csv);
+  } catch (err) {
+    console.error("CSV EXPORT ERROR:", err);
+    res.status(500).json({ message: "Export failed" });
+  }
+};
+
+/* =========================
+   ADD RESOLUTION NOTES
+========================= */
+exports.addResolutionNotes = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { notes } = req.body;
+
+    if (!notes || !notes.trim()) {
+      return res.status(400).json({ message: "Notes cannot be empty" });
+    }
+
+    const result = await pool.query(
+      `UPDATE complaints
+       SET resolution_notes = COALESCE(resolution_notes, '') || $1 || E'\n',
+           updated_at = NOW()
+       WHERE id = $2
+       RETURNING *`,
+      [notes.trim(), id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: "Complaint not found" });
+    }
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error("ADD NOTES ERROR:", err);
+    res.status(500).json({ message: "Failed to add notes" });
+  }
+};
