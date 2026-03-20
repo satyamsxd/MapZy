@@ -283,7 +283,7 @@ export default function OsrmRoutePlanner() {
       // Try real AI endpoint
       try {
         const response = await axios.post(
-          'http://localhost:5001/api/ai/analyze-route',
+          `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/ai/analyze-route`,
           {
             start_lat: startPointRef.current.lat,
             start_lng: startPointRef.current.lng,
@@ -323,7 +323,7 @@ export default function OsrmRoutePlanner() {
         
         // Fallback to demo endpoint
         const demoResponse = await axios.post(
-          'http://localhost:5001/api/ai/analyze-route-demo',
+          `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/ai/analyze-route-demo`,
           {
             coordinates: coordArray,
             distance: routeData.distance || 0

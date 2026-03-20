@@ -213,7 +213,7 @@ export default function OptimizedHeatmap({
                 }
                 
                 const response = await axios.get(
-                    "http://localhost:5001/api/heatmap/data",
+                    `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/heatmap/data`,
                     {
                         headers: { Authorization: `Bearer ${token}` },
                         params: {
@@ -248,7 +248,7 @@ export default function OptimizedHeatmap({
         try {
             const token = localStorage.getItem("mapzy_token");
             const response = await axios.get(
-                "http://localhost:5001/api/heatmap/stats",
+                `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/heatmap/stats`,
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             setStats(response.data);

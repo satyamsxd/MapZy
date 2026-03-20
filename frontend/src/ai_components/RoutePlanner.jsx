@@ -67,7 +67,7 @@
 //       }
 
 //       const response = await axios.post(
-//         "http://localhost:5001/api/ai/route",
+//         `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/ai/route`,
 //         {
 //           start_lat: startPoint.lat,
 //           start_lng: startPoint.lng,

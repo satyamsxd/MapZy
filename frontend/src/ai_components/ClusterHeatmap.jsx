@@ -135,7 +135,7 @@ export default function ClusterHeatmap() {
 
       // Fetch complaints
       const complaintsRes = await axios.get(
-        "http://localhost:5001/api/complaints",
+        `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/complaints`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setComplaints(complaintsRes.data);
@@ -150,7 +150,7 @@ export default function ClusterHeatmap() {
 
       try {
         const aiRes = await axios.post(
-          "http://localhost:8000/api/ai/cluster",
+          `${import.meta.env.VITE_AI_URL || "http://localhost:8000"}/api/ai/cluster`,
           { complaints: complaintData }
         );
         setClusters(aiRes.data.clusters || []);

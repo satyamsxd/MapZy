@@ -27,7 +27,7 @@ export default function Leaderboard() {
   
       // Fetch leaderboard
       const leaderboardResponse = await axios.get(
-        'http://localhost:5001/api/leaderboard',
+        `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/leaderboard`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -46,7 +46,7 @@ export default function Leaderboard() {
       // Try to fetch admin's area performance
       try {
         const myAreaResponse = await axios.get(
-          'http://localhost:5001/api/leaderboard/my-area',
+          `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/leaderboard/my-area`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

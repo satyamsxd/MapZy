@@ -25,7 +25,7 @@ export default function CitizenDashboard() {
       const token = localStorage.getItem("mapzy_token");
       if (!token) throw new Error("Not authenticated");
 
-      const response = await axios.get("http://localhost:5001/api/complaints", {
+      const response = await axios.get(`${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/complaints`, {
         headers: { Authorization: `Bearer ${token}` },
         params: { limit: 1000 },
       });

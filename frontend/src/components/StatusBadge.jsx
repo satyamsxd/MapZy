@@ -32,7 +32,7 @@ export default function StatusBadge({ id, status, onUpdate }) {
       }
 
       const response = await axios.patch(
-        `http://localhost:5001/api/complaints/${id}`,
+        `${import.meta.env.VITE_API_URL || `${import.meta.env.VITE_API_URL || "http://localhost:5001"}`}/api/complaints/${id}`,
         { status: nextStatus },
         {
           headers: {

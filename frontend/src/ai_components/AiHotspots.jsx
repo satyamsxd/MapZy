@@ -23,7 +23,7 @@ export default function AiHotspots() {
 
       // First get complaints
       const complaintsRes = await axios.get(
-        "http://localhost:5001/api/complaints",
+        `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/complaints`,
         {
           headers: { Authorization: `Bearer ${token}` },
           params: { limit: 1000 }
@@ -51,7 +51,7 @@ export default function AiHotspots() {
 
       // Call Python AI service
       const aiResponse = await axios.post(
-        "http://localhost:8000/api/ai/cluster",
+        `${import.meta.env.VITE_AI_URL || "http://localhost:8000"}/api/ai/cluster`,
         {
           complaints: complaintData,
           eps_km: 0.5,  // Cluster radius in km

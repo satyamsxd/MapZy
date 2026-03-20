@@ -31,7 +31,7 @@ export default function AuthPage() {
       const firebaseToken = await user.getIdToken();
 
       const res = await axios.post(
-        "http://localhost:5001/api/auth/firebase",
+        `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/auth/firebase`,
         {
           token: firebaseToken,
           role,
@@ -82,7 +82,7 @@ export default function AuthPage() {
       const firebaseToken = await user.getIdToken();
 
       const res = await axios.post(
-        "http://localhost:5001/api/auth/firebase",
+        `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/auth/firebase`,
         {
           token: firebaseToken,
           role,

@@ -18,7 +18,7 @@ export default function HotspotPanel() {
       
       // Get complaints
       const complaintsRes = await axios.get(
-        "http://localhost:5001/api/complaints",
+        `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/complaints`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       
@@ -33,7 +33,7 @@ export default function HotspotPanel() {
 
       // Get AI analysis
       const aiRes = await axios.post(
-        "http://localhost:8000/api/ai/cluster",
+        `${import.meta.env.VITE_AI_URL || "http://localhost:8000"}/api/ai/cluster`,
         { complaints: complaintData }
       );
 
@@ -53,7 +53,7 @@ export default function HotspotPanel() {
       
       // Fetch detailed complaints for this hotspot
       const response = await axios.get(
-        "http://localhost:5001/api/complaints",
+        `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/complaints`,
         {
           headers: { Authorization: `Bearer ${token}` },
           params: { ids: hotspot.complaint_ids.join(',') }

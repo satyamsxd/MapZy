@@ -31,7 +31,7 @@ export default function ComplaintModal({ lat, lng, onClose }) {
       setError("");
 
       const response = await axios.post(
-        "http://localhost:5001/api/complaints",
+        `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/complaints`,
         form,
         {
           headers: {

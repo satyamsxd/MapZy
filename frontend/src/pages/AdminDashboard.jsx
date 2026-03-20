@@ -25,7 +25,7 @@ export default function AdminDashboard() {
       const token = localStorage.getItem("mapzy_token");
       if (!token) throw new Error("Not authenticated");
 
-      const response = await axios.get("http://localhost:5001/api/complaints", {
+      const response = await axios.get(`${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/complaints`, {
         headers: { Authorization: `Bearer ${token}` },
         params: {
           limit: 1000,
@@ -311,7 +311,7 @@ export default function AdminDashboard() {
               onClick={async () => {
                 try {
                   const token = localStorage.getItem("mapzy_token");
-                  const res = await axios.get("http://localhost:5001/api/complaints/export/csv", {
+                  const res = await axios.get(`${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/complaints/export/csv`, {
                     headers: { Authorization: `Bearer ${token}` },
                     responseType: "blob",
                   });
@@ -348,7 +348,7 @@ export default function AdminDashboard() {
                 try {
                   const token = localStorage.getItem("mapzy_token");
                   const res = await axios.patch(
-                    "http://localhost:5001/api/complaints/bulk-update",
+                    `${import.meta.env.VITE_API_URL || "http://localhost:5001"}/api/complaints/bulk-update`,
                     { fromStatus: "PENDING", toStatus: "IN_PROGRESS" },
                     { headers: { Authorization: `Bearer ${token}` } }
                   );
