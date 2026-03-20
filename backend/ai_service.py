@@ -530,9 +530,11 @@ async def cluster_endpoint(request: ClusteringRequest):
 # ==================== MAIN ====================
 
 if __name__ == "__main__":
+    import os
+    port = int(os.environ.get("PORT", 8000))
     print("🚀 MapZy AI Service Starting...")
-    print("   Port: 8000")
+    print(f"   Port: {port}")
     print("   Features: Clustering + Route Planning")
-    print("   Docs: http://localhost:8000/docs")
-    print("   Health: http://localhost:8000/health")
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    print(f"   Docs: http://localhost:{port}/docs")
+    print(f"   Health: http://localhost:{port}/health")
+    uvicorn.run(app, host="0.0.0.0", port=port)
