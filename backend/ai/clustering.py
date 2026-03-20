@@ -35,10 +35,13 @@ class GeospatialClusterer:
             return {
                 "clusters": [],
                 "hotspots": [],
+                "noise_points": len(complaints),
                 "statistics": {
                     "total_complaints": len(complaints),
                     "cluster_count": 0,
-                    "hotspot_count": 0
+                    "hotspot_count": 0,
+                    "noise_count": len(complaints),
+                    "clustering_percentage": 0.0
                 }
             }
         
@@ -54,7 +57,18 @@ class GeospatialClusterer:
                 complaint_ids.append(comp.get('id'))
         
         if len(coordinates) == 0:
-            return {"clusters": [], "hotspots": [], "statistics": {}}
+            return {
+                "clusters": [], 
+                "hotspots": [], 
+                "noise_points": len(complaints),
+                "statistics": {
+                    "total_complaints": len(complaints),
+                    "cluster_count": 0,
+                    "hotspot_count": 0,
+                    "noise_count": len(complaints),
+                    "clustering_percentage": 0.0
+                }
+            }
         
         # Convert to numpy array
         X = np.array(coordinates)
