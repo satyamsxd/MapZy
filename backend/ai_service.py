@@ -13,6 +13,7 @@ import heapq
 import uvicorn
 from sqlalchemy import create_engine, text
 import psycopg2
+import os
 
 app = FastAPI(title="MapZy AI Service", version="2.0.0")
 
