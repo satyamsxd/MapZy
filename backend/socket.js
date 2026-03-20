@@ -5,7 +5,7 @@ const initSocket = (server) => {
   
   io = new Server(server, {
     cors: {
-      origin: "http://localhost:5173",
+      origin: function(origin, callback) { callback(null, true); },
       credentials: true,
       methods: ["GET", "POST"],
     },
