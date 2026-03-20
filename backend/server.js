@@ -9,6 +9,8 @@ const { initSocket } = require("./socket");
 
 const app = express();
 
+app.set("trust proxy", 1); // Fixes express-rate-limit warn on Render (behind proxy)
+
 // --- Security Middleware (BEFORE routes) ---
 app.use(helmet()); // Secure HTTP headers
 

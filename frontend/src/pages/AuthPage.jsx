@@ -36,7 +36,7 @@ export default function AuthPage() {
           token: firebaseToken,
           role,
           profile: {
-            name: form.name,
+            name: user.displayName || "Google User",
             phone: form.phone,
             pincode: form.pincode,
           },
