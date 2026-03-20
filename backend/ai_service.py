@@ -85,7 +85,8 @@ class GeospatialClusterer:
             return {
                 "clusters": [],
                 "hotspots": [],
-                "statistics": {"total_complaints": len(complaints), "cluster_count": 0}
+                "noise_points": len(complaints),
+                "statistics": {"total_complaints": len(complaints), "cluster_count": 0, "hotspot_count": 0, "clustering_percentage": 0.0}
             }
         
         # Extract data
