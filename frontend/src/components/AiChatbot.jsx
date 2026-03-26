@@ -58,7 +58,10 @@ export default function AiChatbot() {
 
     try {
       const token = localStorage.getItem("mapzy_token");
-      const history = messages.map((m) => ({
+
+      // Build history: skip the initial welcome message (index 0),
+      // only include actual conversation exchanges
+      const history = messages.slice(1).map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
         content: m.content,
       }));
@@ -66,21 +69,24 @@ export default function AiChatbot() {
       const res = await axios.post(
         `${API_URL}/api/chatbot/message`,
         { message: trimmed, history },
-        { headers: { Authorization: `Bearer ${token}` } }
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          timeout: 30000,
+        }
       );
 
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: res.data.reply },
+        { role: "assistant", content: res.data.reply || "No response received." },
       ]);
     } catch (err) {
+      console.error("Chatbot error:", err);
+      const errorMsg = err.response?.data?.reply
+        || err.response?.data?.error
+        || "😔 Sorry, I'm having trouble connecting right now. Please try again in a moment.";
       setMessages((prev) => [
         ...prev,
-        {
-          role: "assistant",
-          content:
-            "😔 Sorry, I'm having trouble connecting right now. Please try again in a moment.",
-        },
+        { role: "assistant", content: errorMsg },
       ]);
     } finally {
       setIsLoading(false);
