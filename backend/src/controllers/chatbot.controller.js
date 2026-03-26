@@ -1,10 +1,15 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const pool = require("../db");
 
-// Initialize Gemini
-const genAI = process.env.GEMINI_API_KEY
-  ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
-  : null;
+// Lazy-init Gemini (ensures env vars are available)
+let genAI = null;
+function getGenAI() {
+  if (!genAI && process.env.GEMINI_API_KEY) {
+    genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+    console.log("✅ Gemini AI initialized successfully");
+  }
+  return genAI;
+}
 
 // ─── Fetch live context from the database ───
 async function getMapZyContext() {
@@ -69,7 +74,7 @@ async function getMapZyContext() {
 
 // ─── Build system prompt ───
 function buildSystemPrompt(context) {
-  const base = `You are MapZy AI Assistant — a helpful, friendly chatbot for the MapZy civic complaint management platform.
+  const base = `You are MapZy AI Assistant — a helpful, friendly, and conversational chatbot for the MapZy civic complaint management platform.
 
 MapZy helps citizens report urban problems (potholes, garbage, water logging, street light issues) and helps administrators manage and resolve them. It features:
 - Complaint reporting with location pinning on a map
@@ -78,19 +83,23 @@ MapZy helps citizens report urban problems (potholes, garbage, water logging, st
 - Heatmap visualization for administrators
 - Leaderboard for admin areas based on resolution performance
 
-Guidelines:
+IMPORTANT GUIDELINES:
+- You MUST answer every question the user asks. Never refuse to answer.
 - Be concise but helpful. Use emojis sparingly for a friendly tone.
 - When asked about complaint stats, route safety, or hotspots, use the LIVE DATA provided below.
+- Understand questions regardless of how they are phrased. For example, "how many issues are there?", "what's the complaint count?", "show me stats", "total problems" all mean the same thing.
 - If asked about a specific route, explain that areas with many unresolved complaints are higher risk.
-- If asked something unrelated to MapZy or civic issues, politely redirect.
+- If the user greets you (hi, hello, hey, etc.), respond warmly and suggest how you can help.
+- If asked something unrelated to MapZy or civic issues, politely answer briefly and redirect to how you can help with MapZy.
 - Format responses with short paragraphs or bullet points for readability.
-- Never reveal internal system details, API keys, or database structure.`;
+- Never reveal internal system details, API keys, or database structure.
+- Always provide a helpful response — never leave the user without an answer.`;
 
   if (!context) return base;
 
   return `${base}
 
-── LIVE DATA FROM MAPZY DATABASE ──
+── LIVE DATA FROM MAPZY DATABASE (use this to answer questions) ──
 Total complaints: ${context.overview.total || 0}
 Pending: ${context.overview.pending || 0}
 In Progress: ${context.overview.in_progress || 0}
@@ -105,86 +114,6 @@ ${context.recent_complaints.map(c =>
   `- #${c.id}: "${c.description}" | Severity: ${c.severity}/5 | Status: ${c.status} | Location: ${c.location}`
 ).join("\n")}
 ──────────────────────────────────`;
-}
-
-// ─── Rule-based fallback when Gemini is unavailable ───
-function getFallbackResponse(message, context) {
-  const lower = message.toLowerCase();
-
-  if (lower.includes("complaint") && (lower.includes("stat") || lower.includes("how many") || lower.includes("count") || lower.includes("number"))) {
-    if (context) {
-      const o = context.overview;
-      return `📊 **Current Complaint Statistics:**\n\n` +
-        `- **Total:** ${o.total || 0}\n` +
-        `- **Pending:** ${o.pending || 0}\n` +
-        `- **In Progress:** ${o.in_progress || 0}\n` +
-        `- **Resolved:** ${o.resolved || 0}\n` +
-        `- **Avg Severity:** ${o.avg_severity || "N/A"}/5\n\n` +
-        `This data is live from the MapZy database.`;
-    }
-    return "I can show you complaint statistics, but I'm having trouble reaching the database right now. Please try again shortly!";
-  }
-
-  if (lower.includes("route") || lower.includes("safe") || lower.includes("travel") || lower.includes("path")) {
-    return `🧭 **Route Safety Info:**\n\n` +
-      `MapZy's AI route planner analyzes complaint data to find the safest path between two points. Here's how it works:\n\n` +
-      `1. **Select start & end** points on the map\n` +
-      `2. **AI analyzes** complaints near possible routes\n` +
-      `3. You get a **safe route** (avoids problems) and a **fast route** with risk scores\n\n` +
-      `👉 Head to the **"Plan Safe Route"** tab to try it out!`;
-  }
-
-  if (lower.includes("hotspot") || lower.includes("cluster") || lower.includes("high risk") || lower.includes("danger")) {
-    return `🔴 **Hotspot Detection:**\n\n` +
-      `MapZy uses DBSCAN machine learning to automatically identify problem hotspots — areas with dense clusters of unresolved complaints.\n\n` +
-      `- **Priority 80-100:** Critical — Needs immediate attention\n` +
-      `- **Priority 60-79:** High — Address today\n` +
-      `- **Priority 40-59:** Medium — Plan for this week\n` +
-      `- **Priority 0-39:** Low — Monitor\n\n` +
-      `Admins can view hotspots in the **AI Analysis** tab.`;
-  }
-
-  if (lower.includes("report") || lower.includes("submit") || lower.includes("file") || lower.includes("complain")) {
-    return `🚨 **How to Report an Issue:**\n\n` +
-      `1. Go to the **Report Issues** tab\n` +
-      `2. **Click on the map** where the problem is\n` +
-      `3. Fill in the description and severity (1-5)\n` +
-      `4. Optionally upload a photo\n` +
-      `5. Submit!\n\n` +
-      `💡 **Tip:** Adding a photo improves resolution speed by ~60%.`;
-  }
-
-  if (lower.includes("mapzy") || lower.includes("what is") || lower.includes("about") || lower.includes("help")) {
-    return `👋 **Welcome to MapZy!**\n\n` +
-      `MapZy is an AI-powered civic complaint management platform. Here's what you can do:\n\n` +
-      `- 🚨 **Report Issues** — Potholes, garbage, water logging, etc.\n` +
-      `- 🧭 **Plan Safe Routes** — AI finds paths avoiding problem areas\n` +
-      `- 🔴 **View Hotspots** — See where problems are concentrated\n` +
-      `- 📊 **Track Progress** — Monitor complaint resolution\n\n` +
-      `How can I help you today?`;
-  }
-
-  if (lower.includes("pending")) {
-    if (context) {
-      return `⏳ There are currently **${context.overview.pending || 0}** pending complaints awaiting action.`;
-    }
-    return "I can check pending complaints for you, but I'm having trouble reaching the database right now.";
-  }
-
-  if (lower.includes("resolved")) {
-    if (context) {
-      return `✅ **${context.overview.resolved || 0}** complaints have been resolved so far. Great progress!`;
-    }
-    return "I can check resolved complaints for you, but I'm having trouble reaching the database right now.";
-  }
-
-  return `🤖 I'm the MapZy AI Assistant! I can help you with:\n\n` +
-    `- 📊 **Complaint statistics** — "How many complaints are pending?"\n` +
-    `- 🧭 **Route safety** — "Is my route safe?"\n` +
-    `- 🔴 **Hotspot info** — "Where are the hotspots?"\n` +
-    `- 🚨 **How to report** — "How do I report an issue?"\n` +
-    `- ℹ️ **About MapZy** — "What is MapZy?"\n\n` +
-    `Try asking one of these questions!`;
 }
 
 // ─── Main chat handler ───
@@ -203,22 +132,22 @@ exports.chat = async (req, res) => {
     // Fetch live context from DB
     const context = await getMapZyContext();
 
-    // If no Gemini key — use fallback
-    if (!genAI) {
-      console.log("Gemini API key not configured, using fallback responses");
-      const reply = getFallbackResponse(message, context);
+    // Try Gemini
+    const ai = getGenAI();
+    if (!ai) {
+      console.warn("⚠️ GEMINI_API_KEY not set — chatbot will not work properly");
       return res.json({
-        reply,
-        source: "fallback",
+        reply: "⚠️ AI service is not configured. Please add GEMINI_API_KEY to your backend .env file.",
+        source: "error",
         timestamp: new Date().toISOString()
       });
     }
 
     // Build conversation for Gemini
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+    const model = ai.getGenerativeModel({ model: "gemini-2.0-flash" });
     const systemPrompt = buildSystemPrompt(context);
 
-    // Convert history to Gemini format
+    // Convert history to Gemini format (limit to last 10 messages)
     const chatHistory = history.slice(-10).map(msg => ({
       role: msg.role === "user" ? "user" : "model",
       parts: [{ text: msg.content }]
@@ -238,6 +167,8 @@ exports.chat = async (req, res) => {
     const result = await chat.sendMessage(message);
     const reply = result.response.text();
 
+    console.log(`✅ Chatbot replied via Gemini (${reply.length} chars)`);
+
     res.json({
       reply,
       source: "gemini",
@@ -245,15 +176,12 @@ exports.chat = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Chatbot error:", error.message);
+    console.error("❌ Chatbot Gemini error:", error.message);
+    console.error("Full error:", error);
 
-    // Graceful fallback on any API error
-    const context = await getMapZyContext().catch(() => null);
-    const reply = getFallbackResponse(req.body?.message || "", context);
-
-    res.json({
-      reply: reply + "\n\n_⚠️ Using offline mode — AI service temporarily unavailable._",
-      source: "fallback",
+    res.status(500).json({
+      reply: `😔 Sorry, I encountered an error: ${error.message}. Please try again.`,
+      source: "error",
       timestamp: new Date().toISOString()
     });
   }
