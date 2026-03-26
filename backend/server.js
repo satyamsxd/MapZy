@@ -52,6 +52,7 @@ app.use("/api/complaints", require("./src/routes/complaint.routes"));
 app.use("/api/ai", require("./src/routes/ai.routes"));
 app.use("/api/leaderboard", require("./src/routes/leaderboard.routes"));
 app.use("/api/heatmap", require("./src/routes/heatmap.routes"));
+app.use("/api/chatbot", require("./src/routes/chatbot.routes"));
 
 // --- Server + Socket ---
 const server = http.createServer(app);

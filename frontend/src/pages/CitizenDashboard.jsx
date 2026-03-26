@@ -4,6 +4,7 @@ import axios from "axios";
 import ComplaintModal from "../components/ComplaintModal";
 import StatCard from "../components/StatCard";
 import OsrmRoutePlanner from "../ai_components/OsrmRoutePlanner";
+import AiChatbot from "../components/AiChatbot";
 
 function ClickHandler({ onSelect }) {
   useMapEvents({ click(e) { onSelect(e.latlng); } });
@@ -358,6 +359,9 @@ export default function CitizenDashboard() {
           </div>
         )}
       </main>
+
+      {/* AI Chatbot */}
+      <AiChatbot />
     </div>
   );
 }

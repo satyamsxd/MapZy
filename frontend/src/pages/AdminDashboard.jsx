@@ -7,6 +7,7 @@ import AiHotspots from "../ai_components/AiHotspots";
 import HotspotPanel from "../ai_components/HotspotPanel";
 import StatCard from "../components/StatCard";
 import Leaderboard from "../components/Leaderboard";
+import AiChatbot from "../components/AiChatbot";
 
 export default function AdminDashboard() {
   const [totalComplaints, setTotalComplaints] = useState(0);
@@ -384,6 +385,9 @@ export default function AdminDashboard() {
           </div>
         </div>
       </main>
+
+      {/* AI Chatbot */}
+      <AiChatbot />
     </div>
   );
 }
