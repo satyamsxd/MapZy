@@ -37,8 +37,9 @@ export default function AuthPage() {
       localStorage.setItem("mapzy_user", JSON.stringify(res.data.user));
       navigate(res.data.user.role === "ADMIN" ? "/admin-dashboard" : "/citizen-dashboard");
     } catch (error) {
+      const errMsg = error.response?.data?.message || error.message;
       console.error(error);
-      alert("Google Login Failed: " + error.message);
+      alert("Google Login Failed: " + errMsg);
     } finally { setLoading(false); }
   };
 

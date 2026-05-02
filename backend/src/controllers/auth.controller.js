@@ -48,7 +48,13 @@ exports.firebaseAuth = async (req, res) => {
 
     res.json({ token: backendToken, user });
   } catch (err) {
-    console.error(err);
-    res.status(401).json({ message: "Auth failed" });
+    console.error("Auth error:", err.code || err.message, err.stack?.split("\n")[1]);
+    if (err.code === "auth/id-token-expired") {
+      return res.status(401).json({ message: "Token expired, please sign in again" });
+    }
+    if (err.code?.startsWith("auth/")) {
+      return res.status(401).json({ message: "Firebase verification failed: " + err.code });
+    }
+    res.status(401).json({ message: "Auth failed: " + (err.message || "Unknown error") });
   }
 };
