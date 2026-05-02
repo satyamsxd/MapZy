@@ -442,50 +442,171 @@ export default function AiChatbot() {
         </div>
       </div>
 
-      {/* ── Floating Action Button ── */}
-      <button
-        id="chatbot-fab"
-        onClick={() => setIsOpen(!isOpen)}
-        style={{
-          position: "fixed",
-          bottom: "24px",
-          right: "24px",
-          width: "60px",
-          height: "60px",
-          borderRadius: "20px",
-          background: "linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%)",
-          border: "none",
-          color: "white",
-          cursor: "pointer",
-          zIndex: isOpen ? 0 : 10000,
-          boxShadow: "0 8px 32px rgba(99,102,241,0.4), 0 0 0 4px rgba(99,102,241,0.1)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          transition: "all 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-          opacity: isOpen ? 0 : 1,
-          transform: isOpen ? "scale(0.8) rotate(90deg)" : "scale(1) rotate(0deg)",
-        }}
-        onMouseEnter={(e) => {
-          if (!isOpen) e.currentTarget.style.transform = "scale(1.08)";
-        }}
-        onMouseLeave={(e) => {
-          if (!isOpen) e.currentTarget.style.transform = "scale(1)";
-        }}
-      >
-        <svg
-          width="28"
-          height="28"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      {/* ── Floating Action Button — Eye-Catching AI Avatar ── */}
+      {!isOpen && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "20px",
+            right: "20px",
+            zIndex: 10000,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
+            gap: "8px",
+            pointerEvents: "none",
+          }}
         >
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-      </button>
+          {/* Tooltip label */}
+          <div
+            className="chatbot-tooltip"
+            style={{
+              background: "rgba(30, 27, 75, 0.92)",
+              backdropFilter: "blur(12px)",
+              color: "white",
+              padding: "8px 16px",
+              borderRadius: "12px 12px 4px 12px",
+              fontSize: "13px",
+              fontWeight: 600,
+              letterSpacing: "0.01em",
+              whiteSpace: "nowrap",
+              pointerEvents: "auto",
+              cursor: "pointer",
+              boxShadow: "0 4px 20px rgba(99,102,241,0.25)",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+            onClick={() => setIsOpen(true)}
+          >
+            <span style={{ fontSize: "15px" }}>&#10024;</span>
+            Ask MapZy AI
+          </div>
+
+          {/* Main FAB container */}
+          <div
+            style={{
+              position: "relative",
+              width: "68px",
+              height: "68px",
+              pointerEvents: "auto",
+            }}
+          >
+            {/* Outer ping ring */}
+            <div className="chatbot-ping-ring" />
+
+            {/* Orbital ring */}
+            <div className="chatbot-orbit-ring">
+              <div className="chatbot-orbit-dot" />
+              <div className="chatbot-orbit-dot chatbot-orbit-dot-2" />
+            </div>
+
+            {/* Sparkle particles */}
+            <div className="chatbot-sparkle chatbot-sparkle-1">&#10022;</div>
+            <div className="chatbot-sparkle chatbot-sparkle-2">&#10022;</div>
+            <div className="chatbot-sparkle chatbot-sparkle-3">&#9889;</div>
+
+            {/* The button itself */}
+            <button
+              id="chatbot-fab"
+              onClick={() => setIsOpen(true)}
+              aria-label="Open MapZy AI Assistant"
+              style={{
+                position: "relative",
+                width: "68px",
+                height: "68px",
+                borderRadius: "22px",
+                background: "linear-gradient(135deg, #6366f1 0%, #7c3aed 40%, #a855f7 100%)",
+                border: "2.5px solid rgba(255,255,255,0.25)",
+                color: "white",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                transition: "all 0.35s cubic-bezier(0.16, 1, 0.3, 1)",
+                zIndex: 2,
+                overflow: "hidden",
+              }}
+            >
+              {/* Inner shimmer overlay */}
+              <div className="chatbot-fab-shimmer" />
+
+              {/* AI Avatar face */}
+              <div style={{
+                position: "relative",
+                zIndex: 1,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                width: "100%",
+                height: "100%",
+              }}>
+                {/* Robot face */}
+                <div style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  marginBottom: "2px",
+                }}>
+                  {/* Left eye */}
+                  <div className="chatbot-eye" style={{
+                    width: "8px",
+                    height: "8px",
+                    borderRadius: "50%",
+                    background: "white",
+                    boxShadow: "0 0 8px rgba(255,255,255,0.8)",
+                  }} />
+                  {/* Right eye */}
+                  <div className="chatbot-eye" style={{
+                    width: "8px",
+                    height: "8px",
+                    borderRadius: "50%",
+                    background: "white",
+                    boxShadow: "0 0 8px rgba(255,255,255,0.8)",
+                    animationDelay: "0.15s",
+                  }} />
+                </div>
+                {/* Mouth / smile */}
+                <div style={{
+                  width: "14px",
+                  height: "7px",
+                  borderBottom: "2.5px solid rgba(255,255,255,0.9)",
+                  borderLeft: "2.5px solid rgba(255,255,255,0.9)",
+                  borderRight: "2.5px solid rgba(255,255,255,0.9)",
+                  borderRadius: "0 0 10px 10px",
+                  borderTop: "none",
+                  marginTop: "1px",
+                }} />
+              </div>
+
+              {/* Antenna */}
+              <div style={{
+                position: "absolute",
+                top: "4px",
+                left: "50%",
+                transform: "translateX(-50%)",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+              }}>
+                <div className="chatbot-antenna-dot" style={{
+                  width: "5px",
+                  height: "5px",
+                  borderRadius: "50%",
+                  background: "#67e8f9",
+                  boxShadow: "0 0 6px #67e8f9",
+                }} />
+                <div style={{
+                  width: "1.5px",
+                  height: "6px",
+                  background: "rgba(255,255,255,0.5)",
+                }} />
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ── Animations ── */}
       <style>{`
@@ -493,17 +614,166 @@ export default function AiChatbot() {
           0%, 80%, 100% { transform: translateY(0); }
           40% { transform: translateY(-6px); }
         }
-        @keyframes chatbotPulse {
-          0%, 100% { box-shadow: 0 8px 32px rgba(99,102,241,0.4), 0 0 0 4px rgba(99,102,241,0.1); }
-          50% { box-shadow: 0 8px 32px rgba(99,102,241,0.5), 0 0 0 8px rgba(99,102,241,0.08); }
+
+        /* Tooltip slide-in + gentle float */
+        .chatbot-tooltip {
+          animation: tooltipSlideIn 0.6s 1s cubic-bezier(0.16, 1, 0.3, 1) both,
+                     tooltipFloat 3s 1.6s ease-in-out infinite;
         }
+        @keyframes tooltipSlideIn {
+          from { opacity: 0; transform: translateX(20px) scale(0.9); }
+          to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        @keyframes tooltipFloat {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-3px); }
+        }
+
+        /* Ping ring — expanding pulse */
+        .chatbot-ping-ring {
+          position: absolute;
+          inset: -6px;
+          border-radius: 26px;
+          border: 2px solid rgba(139, 92, 246, 0.4);
+          animation: pingExpand 2.5s ease-out infinite;
+          z-index: 0;
+        }
+        @keyframes pingExpand {
+          0% { transform: scale(0.95); opacity: 0.8; }
+          70% { transform: scale(1.2); opacity: 0; }
+          100% { transform: scale(1.2); opacity: 0; }
+        }
+
+        /* Orbital ring with dots */
+        .chatbot-orbit-ring {
+          position: absolute;
+          inset: -10px;
+          border-radius: 50%;
+          animation: orbitSpin 8s linear infinite;
+          z-index: 0;
+          pointer-events: none;
+        }
+        @keyframes orbitSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .chatbot-orbit-dot {
+          position: absolute;
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #818cf8;
+          box-shadow: 0 0 8px rgba(129, 140, 248, 0.7);
+          top: 50%;
+          left: -3px;
+          margin-top: -3px;
+        }
+        .chatbot-orbit-dot-2 {
+          left: auto;
+          right: -3px;
+          background: #c084fc;
+          box-shadow: 0 0 8px rgba(192, 132, 252, 0.7);
+        }
+
+        /* Sparkle particles */
+        .chatbot-sparkle {
+          position: absolute;
+          font-size: 10px;
+          z-index: 0;
+          pointer-events: none;
+          color: #fbbf24;
+        }
+        .chatbot-sparkle-1 {
+          top: -2px;
+          right: -4px;
+          animation: sparkleFloat 3s 0.5s ease-in-out infinite;
+        }
+        .chatbot-sparkle-2 {
+          bottom: 4px;
+          left: -6px;
+          animation: sparkleFloat 3.5s 1.2s ease-in-out infinite;
+          color: #a78bfa;
+        }
+        .chatbot-sparkle-3 {
+          top: 10px;
+          left: -8px;
+          animation: sparkleFloat 2.8s 0.2s ease-in-out infinite;
+          font-size: 9px;
+          color: #67e8f9;
+        }
+        @keyframes sparkleFloat {
+          0%, 100% { opacity: 0; transform: translateY(0) scale(0.6); }
+          20% { opacity: 1; transform: translateY(-4px) scale(1); }
+          80% { opacity: 1; transform: translateY(-8px) scale(0.9); }
+          100% { opacity: 0; transform: translateY(-12px) scale(0.5); }
+        }
+
+        /* FAB hover & idle animation */
         #chatbot-fab {
-          animation: chatbotPulse 3s infinite ease-in-out;
+          animation: fabBreath 4s ease-in-out infinite;
+          box-shadow: 0 8px 32px rgba(99,102,241,0.45), 0 0 0 0 rgba(139,92,246,0.3);
+        }
+        @keyframes fabBreath {
+          0%, 100% {
+            box-shadow: 0 8px 28px rgba(99,102,241,0.4), 0 0 0 0 rgba(139,92,246,0.15);
+            transform: translateY(0);
+          }
+          50% {
+            box-shadow: 0 12px 40px rgba(99,102,241,0.55), 0 0 0 6px rgba(139,92,246,0.08);
+            transform: translateY(-3px);
+          }
         }
         #chatbot-fab:hover {
           animation: none;
+          transform: scale(1.1) translateY(-2px) !important;
+          box-shadow: 0 14px 44px rgba(99,102,241,0.55), 0 0 0 6px rgba(139,92,246,0.12) !important;
+          border-color: rgba(255,255,255,0.4) !important;
+        }
+        #chatbot-fab:active {
+          transform: scale(0.95) !important;
+        }
+
+        /* Shimmer sweep across the button */
+        .chatbot-fab-shimmer {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(
+            105deg,
+            transparent 40%,
+            rgba(255,255,255,0.18) 45%,
+            rgba(255,255,255,0.25) 50%,
+            rgba(255,255,255,0.18) 55%,
+            transparent 60%
+          );
+          animation: shimmerSweep 4s 2s ease-in-out infinite;
+          border-radius: inherit;
+          z-index: 0;
+        }
+        @keyframes shimmerSweep {
+          0% { transform: translateX(-120%); }
+          30% { transform: translateX(120%); }
+          100% { transform: translateX(120%); }
+        }
+
+        /* Eye blink */
+        .chatbot-eye {
+          animation: eyeBlink 4s ease-in-out infinite;
+        }
+        @keyframes eyeBlink {
+          0%, 42%, 46%, 100% { transform: scaleY(1); }
+          44% { transform: scaleY(0.1); }
+        }
+
+        /* Antenna glow */
+        .chatbot-antenna-dot {
+          animation: antennaGlow 2s ease-in-out infinite;
+        }
+        @keyframes antennaGlow {
+          0%, 100% { opacity: 0.6; box-shadow: 0 0 4px #67e8f9; }
+          50% { opacity: 1; box-shadow: 0 0 10px #67e8f9, 0 0 20px rgba(103,232,249,0.3); }
         }
       `}</style>
     </>
   );
 }
+
