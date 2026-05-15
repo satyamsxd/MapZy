@@ -17,6 +17,7 @@ import os
 
 app = FastAPI(title="MapZy AI Service", version="2.0.0")
 
+
 # CORS
 app.add_middleware(
     CORSMiddleware,
