@@ -204,7 +204,10 @@ export default function CitizenDashboard() {
               {/* Full-bleed Map */}
               <div className="absolute inset-0">
                 <MapContainer center={[28.61, 77.20]} zoom={13} style={{ height: "100%", width: "100%" }} scrollWheelZoom={true} zoomControl={false}>
-                  <TileLayer attribution='&copy; CARTO' url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
                   <ClickHandler onSelect={setPoint} />
                 </MapContainer>
               </div>
